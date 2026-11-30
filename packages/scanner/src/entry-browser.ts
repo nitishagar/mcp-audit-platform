@@ -6,7 +6,7 @@
  * (pure SHA-1 in core/sha1.ts — pinned in test/core-id.test.ts).
  */
 import { auditConfig, type AuditResult } from "./audit.js";
-import { FormatError, normalizeFile } from "./adapters/index.js";
+import { FormatError, emptyConfigError, normalizeFile } from "./adapters/index.js";
 import { redactString } from "./redact.js";
 import { emitHtml } from "./emit-html.js";
 
@@ -25,7 +25,10 @@ export function scan(source: string): BrowserScan {
   try {
     // Full adapter path: mcpServers family, VS Code, claude-code, native —
     // identical verdicts to the CLI (parity pinned in scan-parity.test.mjs).
-    const { config, format, warnings } = normalizeFile(parsed);
+    const { config, format, warnings, empty, hadContainer } = normalizeFile(parsed);
+    if (empty) {
+      return { result: null, gateError: redactString(emptyConfigError(format, hadContainer)) };
+    }
     const pointerBases = config.servers.map((s) => s._pointerBase);
     const result = auditConfig(config, `browser (${format})`, pointerBases, warnings);
     return { result, gateError: null };

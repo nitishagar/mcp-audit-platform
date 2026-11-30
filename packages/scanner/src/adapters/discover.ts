@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 
@@ -19,6 +19,7 @@ import type { ClientFormat, NormalizedConfig, NormalizedServer } from "./types.j
 import { normalizeFile } from "./index.js";
 import { redactString } from "../redact.js";
 import { cmp } from "../core/order.js";
+import { readJsonFile } from "../core/read-json.js";
 
 /**
  * A4 discovery (plan §4-A4): read-only scan of the well-known client config
@@ -79,50 +80,43 @@ export interface DiscoverResult {
   warnings: string[];
 }
 
-/** Read one file's config (read-only; refuses symlinks like the main gate). */
+/** Read one file's config through the guarded reader (I3, same as explicit paths). */
 function readOne(
   file: DiscoveredFile,
   maxBytes: number,
 ):
-  | { servers: NormalizedServer[]; source: { file: string; format: ClientFormat; servers: number } }
+  | {
+      servers: NormalizedServer[];
+      source: { file: string; format: ClientFormat; servers: number };
+      warnings: string[];
+    }
   | { warning: string }
   | null {
   if (!existsSync(file.path)) return null; // missing = silent skip (plan A4)
-  let stat: { isSymbolicLink: () => boolean; isFile: () => boolean; size: number };
+  // The guarded reader lstats (no symlink following), refuses symlinks and
+  // FIFOs, and enforces the cap — its errors become warnings (I3).
+  const loaded = readJsonFile(file.path, maxBytes);
+  if ("error" in loaded) {
+    return { warning: redactString(loaded.error.message) };
+  }
   try {
-    stat = statSync(file.path);
-  } catch {
-    return { warning: redactString(`cannot stat ${file.path}; skipped`) };
-  }
-  if (stat.isSymbolicLink() || !stat.isFile()) {
-    return { warning: redactString(`${file.path} is not a regular file; skipped`) };
-  }
-  if (stat.size > maxBytes) {
-    return {
-      warning: redactString(`${file.path} exceeds the size cap; skipped (raise --max-bytes)`),
+    const { config, warnings, empty } = normalizeFile(loaded.parsed, file.format);
+    // I1: the file lands in sources[] output, so a secret-shaped path is
+    // redacted here (Phase 3 replaces this with the source key).
+    const source = {
+      file: redactString(file.path),
+      format: file.format,
+      servers: config.servers.length,
     };
-  }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(readFileSync(file.path, "utf8"));
-  } catch {
-    return { warning: redactString(`${file.path} is not valid JSON; skipped`) };
-  }
-  try {
-    const { config } = normalizeFile(parsed, file.format);
+    if (empty) {
+      // A valid zero-server file is zero-found: a sources entry with no
+      // warning, so "nothing to audit" stays exit 0 (I3).
+      return { servers: [], source: { ...source, servers: 0 }, warnings: [] };
+    }
     for (const s of config.servers) {
       (s as { _sourceFile?: string })._sourceFile = file.path;
     }
-    return {
-      servers: config.servers,
-      // I1: the file lands in sources[] output, so a secret-shaped path is
-      // redacted here (Phase 3 replaces this with the source key).
-      source: {
-        file: redactString(file.path),
-        format: file.format,
-        servers: config.servers.length,
-      },
-    };
+    return { servers: config.servers, source, warnings };
   } catch {
     return { warning: redactString(`${file.path} has no assessable MCP entries; skipped`) };
   }
@@ -140,7 +134,19 @@ export function discoverConfigs(
   const servers: NormalizedServer[] = [];
   const sources: { file: string; format: ClientFormat; servers: number }[] = [];
   const warnings: string[] = [];
+  // One physical file is audited once, however many roles reach it (cwd =
+  // home resolves two roles to the same file). First match in well-known
+  // order wins; Phase 3 keeps the role label too.
+  const seen = new Set<string>();
   for (const file of wellKnownPaths(roots)) {
+    let key: string;
+    try {
+      key = realpathSync(file.path);
+    } catch {
+      key = resolve(file.path);
+    }
+    if (seen.has(key)) continue;
+    seen.add(key);
     const r = readOne(file, maxBytes);
     if (r === null) continue;
     if ("warning" in r) {
@@ -149,6 +155,8 @@ export function discoverConfigs(
     }
     servers.push(...r.servers);
     sources.push(r.source);
+    // Adapter warnings travel with the file that produced them (I3).
+    for (const w of r.warnings) warnings.push(`${redactString(file.path)}: ${w}`);
   }
   // Canonical order: by source file, then pointer base (determinism, plan A4).
   servers.sort(

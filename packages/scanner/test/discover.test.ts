@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -129,6 +129,184 @@ describe("--discover CLI (A4)", () => {
   it("--discover rejects a config path", () => {
     silence();
     expect(main(["scan", "--discover", "some.json"])).toBe(2);
+  });
+});
+
+describe("discover warnings survive every mode (I3)", () => {
+  function runDiscoverJson(base: string): {
+    code: number;
+    parsed: { warnings: string[]; sources: unknown[]; checks: never };
+  } {
+    process.env["MCP_AUDIT_DISCOVER_DIR"] = base;
+    afterAll.push(() => delete process.env["MCP_AUDIT_DISCOVER_DIR"]);
+    const chunks: string[] = [];
+    silence();
+    vi.spyOn(process.stdout, "write").mockImplementation(((c: unknown) => {
+      chunks.push(String(c));
+      return true;
+    }) as never);
+    const code = main(["scan", "--discover", "--format", "json"]);
+    return { code, parsed: JSON.parse(chunks.join("")) };
+  }
+
+  it("all-unreadable discover keeps the per-file reason", () => {
+    const base = mkdtempSync(join(tmpdir(), "discover-unreadable-"));
+    writeFileSync(join(base, ".claude.json"), "not json {");
+    const { code, parsed } = runDiscoverJson(base);
+    expect(code).toBe(2);
+    expect(parsed.warnings.join("\n")).toContain(".claude.json");
+    expect(parsed.warnings.join("\n")).toContain("not valid JSON");
+  });
+
+  it("a symlinked well-known file is refused with no servers and no sources entry", () => {
+    const base = mkdtempSync(join(tmpdir(), "discover-symlink-"));
+    const target = join(base, "real.json");
+    writeFileSync(target, JSON.stringify({ mcpServers: { fs: { command: "c" } } }));
+    mkdirSync(join(base, ".cursor"), { recursive: true });
+    symlinkSync(target, join(base, ".cursor", "mcp.json"));
+    const d = discoverConfigs(2 * 1024 * 1024, { home: base, root: base });
+    expect(d.warnings.join("\n")).toContain("is a symlink; refusing to scan");
+    expect(d.config.servers).toHaveLength(0);
+    expect(d.sources).toEqual([]);
+  });
+
+  it("a claude-code file with a junk project keeps its adapter warning", () => {
+    const base = mkdtempSync(join(tmpdir(), "discover-junk-"));
+    writeFileSync(
+      join(base, ".claude.json"),
+      JSON.stringify({ projects: { "/x": { mcpServers: "junk" } } }),
+    );
+    const d = discoverConfigs(2 * 1024 * 1024, { home: base, root: base });
+    expect(d.warnings.join(" ")).toContain("skipped");
+    expect(d.warnings.join(" ")).toContain(".claude.json");
+  });
+
+  it("cwd = HOME audits one physical file once (no override)", () => {
+    const home = mkdtempSync(join(tmpdir(), "discover-cwdhome-"));
+    mkdirSync(join(home, ".cursor"), { recursive: true });
+    writeFileSync(
+      join(home, ".cursor", "mcp.json"),
+      JSON.stringify({ mcpServers: { fs: { command: "npx", args: ["-y", "pkg"] } } }),
+    );
+    const savedHome = process.env["HOME"];
+    const savedCwd = process.cwd();
+    delete process.env["MCP_AUDIT_DISCOVER_DIR"];
+    process.env["HOME"] = home;
+    process.chdir(home);
+    try {
+      const chunks: string[] = [];
+      silence();
+      vi.spyOn(process.stdout, "write").mockImplementation(((c: unknown) => {
+        chunks.push(String(c));
+        return true;
+      }) as never);
+      main(["scan", "--discover", "--format", "json"]);
+      const parsed = JSON.parse(chunks.join("")) as {
+        sources: unknown[];
+        checks: { checkId: string; findings: unknown[] }[];
+      };
+      expect(parsed.sources).toHaveLength(1);
+      const inv01 = parsed.checks.find((c) => c.checkId === "INV-01");
+      expect(inv01?.findings).toHaveLength(1);
+    } finally {
+      if (savedHome === undefined) delete process.env["HOME"];
+      else process.env["HOME"] = savedHome;
+      process.chdir(savedCwd);
+    }
+  });
+});
+
+describe("zero-server files of every format (I3)", () => {
+  const SHAPES: { name: string; rel: string; body: unknown }[] = [
+    { name: "claude-code numStartups", rel: ".claude.json", body: { numStartups: 3 } },
+    {
+      name: "claude-code empty projects",
+      rel: ".claude.json",
+      body: { projects: { "/x": { allowedTools: [] } } },
+    },
+    { name: "cursor empty", rel: ".cursor/mcp.json", body: { mcpServers: {} } },
+    { name: "vscode scaffold", rel: ".vscode/mcp.json", body: { servers: {}, inputs: [] } },
+    {
+      name: "windsurf empty",
+      rel: ".codeium/windsurf/mcp_config.json",
+      body: { mcpServers: {} },
+    },
+  ];
+
+  for (const { name, rel, body } of SHAPES) {
+    it(`zero-server: ${name} alone is not_applicable + exit 0`, () => {
+      const base = mkdtempSync(join(tmpdir(), "discover-zero-"));
+      mkdirSync(join(base, rel, ".."), { recursive: true });
+      writeFileSync(join(base, rel), JSON.stringify(body));
+      process.env["MCP_AUDIT_DISCOVER_DIR"] = base;
+      afterAll.push(() => delete process.env["MCP_AUDIT_DISCOVER_DIR"]);
+      const chunks: string[] = [];
+      silence();
+      vi.spyOn(process.stdout, "write").mockImplementation(((c: unknown) => {
+        chunks.push(String(c));
+        return true;
+      }) as never);
+      const code = main(["scan", "--discover", "--format", "json"]);
+      expect(code).toBe(0);
+      const parsed = JSON.parse(chunks.join("")) as {
+        checks: { status: string }[];
+        warnings: string[];
+        sources: { servers: number }[];
+      };
+      expect(parsed.checks.every((c) => c.status === "not_applicable")).toBe(true);
+      expect(parsed.checks.length).toBeGreaterThan(0);
+      expect(parsed.sources).toHaveLength(1);
+      expect(parsed.sources[0]?.servers).toBe(0);
+      // The zero-found contract: nothing to audit, with the notice (M-3).
+      expect(parsed.warnings).toEqual(["no client configs found on this machine"]);
+    });
+  }
+
+  it("zero-server: a wrong-type container warns and exits 2", () => {
+    const base = mkdtempSync(join(tmpdir(), "discover-wrongtype-"));
+    mkdirSync(join(base, ".cursor"), { recursive: true });
+    writeFileSync(join(base, ".cursor", "mcp.json"), JSON.stringify({ mcpServers: [] }));
+    process.env["MCP_AUDIT_DISCOVER_DIR"] = base;
+    afterAll.push(() => delete process.env["MCP_AUDIT_DISCOVER_DIR"]);
+    const chunks: string[] = [];
+    silence();
+    vi.spyOn(process.stdout, "write").mockImplementation(((c: unknown) => {
+      chunks.push(String(c));
+      return true;
+    }) as never);
+    const code = main(["scan", "--discover", "--format", "json"]);
+    expect(code).toBe(2);
+    const parsed = JSON.parse(chunks.join("")) as { warnings: string[] };
+    expect(parsed.warnings.length).toBeGreaterThan(0);
+  });
+
+  it("zero-server: explicit paths keep today's exact gate text", () => {
+    const UNSUPPORTED =
+      "unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})";
+    const NONE = (format: string): string =>
+      `no MCP server entries found for format ${format} (mcpServers/servers empty or missing)`;
+    const cases: { body: unknown; suffix: string }[] = [
+      { body: { numStartups: 3 }, suffix: UNSUPPORTED },
+      { body: { projects: { "/x": { allowedTools: [] } } }, suffix: NONE("claude-code") },
+      { body: { mcpServers: {} }, suffix: NONE("mcp-servers") },
+      { body: { servers: {}, inputs: [] }, suffix: NONE("vscode") },
+      {
+        body: { mcpServers: [] },
+        suffix: `--client mcp-servers requires a top-level "mcpServers" object`,
+      },
+    ];
+    for (const { body, suffix } of cases) {
+      const dir = mkdtempSync(join(tmpdir(), "discover-explicit-"));
+      const f = join(dir, "z.json");
+      writeFileSync(f, JSON.stringify(body));
+      const errs: string[] = [];
+      silence();
+      vi.spyOn(console, "error").mockImplementation((...a: unknown[]) => errs.push(String(a[0])));
+      const code = main(["scan", f, "--format", "json"]);
+      expect(code, JSON.stringify(body)).toBe(2);
+      expect(errs.join("\n"), JSON.stringify(body)).toBe(`mcp-audit: ${f}: ${suffix}`);
+      vi.restoreAllMocks();
+    }
   });
 });
 

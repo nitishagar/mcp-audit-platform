@@ -121,6 +121,7 @@ function unassessableAll(
   toolVersion: string,
   reason: string,
   pointer: string,
+  warnings: string[] = [],
 ): { result: AuditResult } {
   const checks: CheckResult[] = CHECKS.map((check) => {
     const resolved = severityFor(check.id);
@@ -150,7 +151,7 @@ function unassessableAll(
       idScheme: ID_SCHEME,
       schemaVersion: SCHEMA_VERSION,
       checks,
-      warnings: [],
+      warnings,
     },
   };
 }
@@ -199,12 +200,18 @@ export function auditConfig(
       toolVersion,
       `servers[${malformed}] declares none of command/url/serverUrl/type/transport; malformed server entry`,
       "servers",
+      adapterWarnings ?? [],
     ).result;
   }
   if (config.servers.length === 0) {
     // A1 red-team residual: an adapter may deliver zero servers (all skipped
     // with warnings) — that is an input problem, never a vacuous all-pass.
-    return unassessableAll(toolVersion, "no server entries found in the input", "config").result;
+    return unassessableAll(
+      toolVersion,
+      "no server entries found in the input",
+      "config",
+      adapterWarnings ?? [],
+    ).result;
   }
   const folded = dedupeTools(config);
   const toolsAvailable = hasToolsSomewhere(folded.config);

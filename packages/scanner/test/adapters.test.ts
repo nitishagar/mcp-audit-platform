@@ -111,6 +111,89 @@ describe("normalization (A1)", () => {
   });
 });
 
+describe("unknown transport type (I4)", () => {
+  it("unknown transport type warns", () => {
+    const { warnings } = normalizeFile({
+      mcpServers: { x: { type: "sse-v9", url: "https://e.com/mcp" } },
+    });
+    expect(warnings.join("\n")).toContain("mcpServers.x");
+    expect(warnings.join("\n")).toContain("sse-v9");
+  });
+
+  it("unknown transport: mcpServers, vscode and native shapes warn once per unknown entry", () => {
+    const m = normalizeFile({
+      mcpServers: {
+        a: { type: "sse-v9", url: "https://e.com/1" },
+        b: { type: "http", url: "https://e.com/2" },
+      },
+    });
+    expect(m.warnings).toHaveLength(1);
+    expect(m.warnings[0]).toContain("mcpServers.a");
+    const v = normalizeFile(
+      { servers: { a: { type: "sse-v9", url: "https://e.com/1" } } },
+      "vscode",
+    );
+    expect(v.warnings).toHaveLength(1);
+    expect(v.warnings[0]).toContain("servers.a");
+    const n = normalizeFile(
+      { servers: [{ name: "a", type: "sse-v9", url: "https://e.com/1" }] },
+      "native",
+    );
+    expect(n.warnings).toHaveLength(1);
+    expect(n.warnings[0]).toContain("servers[0]");
+    const two = normalizeFile({
+      mcpServers: {
+        a: { type: "t1", command: "c" },
+        b: { type: "t2", command: "d" },
+      },
+    });
+    expect(two.warnings).toHaveLength(2);
+  });
+
+  it("unknown transport: absent, empty-string and non-string type produce no warning", () => {
+    const r = normalizeFile({
+      mcpServers: {
+        a: { url: "https://e.com/1" },
+        b: { type: "", url: "https://e.com/2" },
+        c: { type: 42, url: "https://e.com/3" },
+      },
+    });
+    expect(r.warnings).toEqual([]);
+  });
+
+  it("unknown transport: a secret-shaped server name is redacted whole", () => {
+    const { warnings } = normalizeFile({
+      mcpServers: {
+        ghp_abcdefghijklmnopqrstuvwxyz0123456789: {
+          type: "sse-v9",
+          url: "https://e.com/mcp",
+        },
+      },
+    });
+    expect(warnings.join("\n")).toContain("[REDACTED:pattern]");
+    expect(warnings.join("\n")).not.toContain("ghp_abcdef");
+  });
+
+  it("unknown transport: check statuses and finding IDs equal the http variant", () => {
+    const mk = (type: string) => ({ mcpServers: { x: { type, url: "https://e.com/mcp" } } });
+    const a = normalizeFile(mk("sse-v9"));
+    const b = normalizeFile(mk("http"));
+    const ra = auditConfig(
+      a.config,
+      "test",
+      a.config.servers.map((s) => s._pointerBase),
+      a.warnings,
+    );
+    const rb = auditConfig(
+      b.config,
+      "test",
+      b.config.servers.map((s) => s._pointerBase),
+      b.warnings,
+    );
+    expect(ra.checks).toEqual(rb.checks);
+  });
+});
+
 describe("loadConfigAny (A1)", () => {
   it("unknown shape → shape error listing supported formats", () => {
     const path = join(mkdtempSync(join(tmpdir(), "fmt-")), "x.json");
