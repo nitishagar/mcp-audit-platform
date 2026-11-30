@@ -23,6 +23,13 @@ export const SEVERITY_RANK: Record<Severity, number> = {
   critical: 3,
 };
 
+/** A user's stated reason for accepting a finding (I10): visible, never silent. */
+export interface SuppressedMark {
+  reason: string;
+  /** The matching selector: a finding id, or `checkId|pointer`. */
+  by: string;
+}
+
 /** A single audit finding. `detail` must already be redacted at construction. */
 export interface Finding {
   /** Stable id: sha1(checkId|pointer|normalizedDetail)[0:12], non-security use. */
@@ -38,6 +45,8 @@ export interface Finding {
   unmapped?: boolean;
   /** Present on unassessable findings: why we could not assess. */
   scope?: UnassessableScope;
+  /** Present when a user suppression matched this finding (I10). */
+  suppressed?: SuppressedMark;
 }
 
 export interface CheckResult {

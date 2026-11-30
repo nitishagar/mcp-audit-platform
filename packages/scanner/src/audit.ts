@@ -33,6 +33,12 @@ export interface AuditResult {
    * the saved artifact (I15). Omitted when empty, so single-path bytes stay.
    */
   inputErrors?: string[];
+  /**
+   * Present exactly when a suppression file was given (I10/I15): the number
+   * of suppressed findings (0 when nothing matched). The schemaVersion is
+   * "2.1" in the same case, "2.0" otherwise.
+   */
+  suppressedCount?: number;
 }
 
 export interface LoadError {

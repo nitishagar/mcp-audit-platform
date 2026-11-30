@@ -137,6 +137,41 @@ alias here) and `--max-bytes`; other scan flags are rejected. It exits `0`
 on a valid audit file and `2` on anything else — a hostile or malformed
 file never crashes the renderer or smuggles keys into the output.
 
+## Suppressions and baseline
+
+A suppression file accepts known findings without hiding them. Pass it with
+`--suppress <file>` (scan and baseline modes):
+
+```json
+{ "version": 1,
+  "suppressions": [
+    { "id": "51dacadb7ef5", "reason": "pinned via lockfile", "expires": "2027-03-31" },
+    { "checkId": "AUTH-03", "pointer": "mcpServers.api.url", "reason": "Origin checked by gateway" } ] }
+```
+
+Each entry selects findings by `id` (12 hex chars) or by `checkId` plus the
+exact `pointer` (including any `<path>::` prefix in multi-file runs), states
+a non-empty `reason` (at most 500 chars), and may set an `expires`
+`YYYY-MM-DD` date. A suppressed finding stays in `audit.json`, the summary
+(`## Suppressed` plus a count), and the HTML report with its reason; it
+leaves the `--fail-on` gate and is omitted from SARIF results (GitHub code
+scanning ignores SARIF `suppressions`, so emitting them would still alert).
+
+- Suppressions never hide input-unassessable results: exit `2` stays `2`,
+  and `--strict` still fails on coverage gaps.
+- Unused or expired entries warn by number; expiry compares against
+  `--as-of YYYY-MM-DD` (default: today, UTC), so it never depends on the
+  local time zone. An expired entry stops applying and its finding counts.
+- A malformed suppression file exits `2` before any output.
+
+`mcp-audit baseline <paths…> --out <file>` (or `--discover`) writes a
+suppression file accepting the current findings: entries still in use are
+carried unchanged, new findings get `{id, reason: "baseline <date>"}`
+entries, and expired or unmatched entries are dropped with warnings.
+Baseline is not a gate (exit `0` on write, `2` on error, never `1`), and
+`--out` must differ from `--suppress`: review the diff and replace the
+file yourself. Later runs then fail only on new findings.
+
 ## Troubleshooting
 
 - An unexpected failure exits `2` with one redacted line and no stack.

@@ -3,12 +3,27 @@
  * mcp-audit CLI: deterministic offline static audit of MCP configs.
  * Static analysis only — not a penetration test; never probes live systems.
  */
-import { lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type Format, emit } from "./emit.js";
 import { emitHtml } from "./emit-html.js";
+import { exitCodeFor } from "./exit.js";
 import { redactString } from "./redact.js";
+import {
+  applySuppressions,
+  isValidDate,
+  parseSuppressions,
+  type SuppressionSet,
+} from "./suppress.js";
 import {
   DEFAULT_MAX_BYTES,
   type AuditResult,
@@ -22,13 +37,7 @@ import { discoverConfigs } from "./adapters/discover.js";
 import { parseToolsFile } from "./adapters/tools.js";
 import { CLIENT_FORMATS, type ClientFormat } from "./adapters/types.js";
 import { FRAMEWORK } from "./severity-map.js";
-import {
-  ID_SCHEME,
-  SCHEMA_VERSION,
-  SEVERITY_RANK,
-  type McpServer,
-  type Severity,
-} from "./schema.js";
+import { ID_SCHEME, SCHEMA_VERSION, type McpServer, type Severity } from "./schema.js";
 import { isMainModule } from "./core/main-module.js";
 import { cmp } from "./core/order.js";
 import { sourceKey, sourceRoots } from "./core/source-key.js";
@@ -94,6 +103,10 @@ interface Options {
   toolsPath?: string;
   discover: boolean;
   reportMode?: boolean;
+  baselineMode?: boolean;
+  suppressPath?: string;
+  asOf?: string;
+  outFile?: string;
 }
 
 const FLAG_BY_NAME = new Map<string, OptionSpec>(OPTIONS.map((o) => [o.flag, o]));
@@ -152,28 +165,77 @@ function parseArgs(argv: string[]): { configPaths: string[]; options: Options } 
         throw new UsageError(`unsupported --client ${v}; supported: ${values.join(", ")}`);
       }
       options.client = v as ClientFormat;
+    } else if (spec.flag === "--suppress") {
+      const v = argv[++i];
+      if (v === undefined) {
+        throw new UsageError("--suppress requires a file path");
+      }
+      options.suppressPath = v;
+    } else if (spec.flag === "--as-of") {
+      const v = argv[++i] ?? "";
+      if (!isValidDate(v)) {
+        throw new UsageError(`invalid --as-of: ${v} (expected a real YYYY-MM-DD date)`);
+      }
+      options.asOf = v;
+    } else if (spec.flag === "--out") {
+      const v = argv[++i];
+      if (v === undefined) {
+        throw new UsageError("--out requires a file path");
+      }
+      options.outFile = v;
     }
   }
+  const checkModes = (mode: "scan" | "report" | "baseline", subcommand: string): void => {
+    for (const flag of given) {
+      const spec = FLAG_BY_NAME.get(flag);
+      if (spec && !spec.modes.includes(mode)) {
+        throw new UsageError(`${flag} cannot be used with ${subcommand}`);
+      }
+    }
+  };
+  const checkMaxBytes = (): void => {
+    if (!Number.isInteger(options.maxBytes) || options.maxBytes <= 0) {
+      throw new UsageError(`invalid --max-bytes: ${argv.join(" ")}\n${HELP}`);
+    }
+  };
   if (positional[0] === "report") {
     options.reportMode = true;
     if (typeof positional[1] !== "string") {
       throw new UsageError(HELP);
     }
-    for (const flag of given) {
-      const spec = FLAG_BY_NAME.get(flag);
-      if (spec && !spec.modes.includes("report")) {
-        throw new UsageError(`${flag} is only supported for scan`);
-      }
-    }
+    checkModes("report", "report");
+    checkMaxBytes();
     const values = specFor("--format").values as readonly string[];
     if (!values.includes(options.format)) {
       throw new UsageError(`invalid --format: ${options.format}\n${HELP}`);
     }
     return { configPaths: [positional[1]], options };
   }
+  if (positional[0] === "baseline") {
+    options.baselineMode = true;
+    checkModes("baseline", "baseline");
+    checkMaxBytes();
+    if (options.discover && typeof positional[1] === "string") {
+      throw new UsageError(
+        "--discover takes no config path; it scans the well-known client configs",
+      );
+    }
+    if (!options.discover && typeof positional[1] !== "string") {
+      throw new UsageError(HELP);
+    }
+    if (options.discover && options.client !== undefined) {
+      throw new UsageError("--client is not supported with --discover");
+    }
+    if (options.outFile === undefined) {
+      throw new UsageError("baseline requires --out <file>");
+    }
+    const configPaths = options.discover ? [] : positional.slice(1);
+    return { configPaths, options };
+  }
   if (positional[0] !== "scan") {
     throw new UsageError(HELP);
   }
+  checkModes("scan", "scan");
   if (options.discover && typeof positional[1] === "string") {
     throw new UsageError("--discover takes no config path; it scans the well-known client configs");
   }
@@ -190,9 +252,7 @@ function parseArgs(argv: string[]): { configPaths: string[]; options: Options } 
   if (!failOnValues.includes(options.failOn)) {
     throw new UsageError(`invalid --fail-on: ${options.failOn}\n${HELP}`);
   }
-  if (!Number.isInteger(options.maxBytes) || options.maxBytes <= 0) {
-    throw new UsageError(`invalid --max-bytes: ${argv.join(" ")}\n${HELP}`);
-  }
+  checkMaxBytes();
   if (options.discover && options.client !== undefined) {
     throw new UsageError("--client is not supported with --discover");
   }
@@ -201,21 +261,21 @@ function parseArgs(argv: string[]): { configPaths: string[]; options: Options } 
   return { configPaths, options };
 }
 
-function exitCode(result: AuditResult, failOn: Severity, strict: boolean): number {
-  const findings = result.checks.flatMap((c) => c.findings);
-  // Total order (A0): input-unassessable → 2; findings ≥ threshold → 1;
-  // coverage-unassessable has no effect (--strict opts into 2); else 0.
-  // A non-empty inputErrors (multi-path) is input-unassessable, recomputable
-  // from the saved artifact (I15).
-  if (result.inputErrors && result.inputErrors.length > 0) return 2;
-  if (result.checks.some((c) => c.status === "unassessable" && c.scope === "input")) return 2;
-  if (
-    findings.some((f) => f.status === "fail" && SEVERITY_RANK[f.severity] >= SEVERITY_RANK[failOn])
-  )
-    return 1;
-  if (strict && result.checks.some((c) => c.status === "unassessable" && c.scope === "coverage"))
-    return 2;
-  return 0;
+/** Suppression reference date: --as-of, else UTC today (I10/I14). */
+function resolveAsOf(options: Options): string {
+  return options.asOf ?? new Date().toISOString().slice(0, 10);
+}
+
+/** Load + validate a suppression file; errors carry redacted messages. */
+function loadSuppressions(
+  suppressPath: string,
+  maxBytes: number,
+): { set: SuppressionSet; warnings: string[] } | { error: string } {
+  const file = readJsonFile(suppressPath, maxBytes);
+  if ("error" in file) return { error: file.error.message };
+  const parsed = parseSuppressions(file.parsed);
+  if (!parsed.ok) return { error: parsed.error };
+  return { set: parsed.set, warnings: parsed.warnings };
 }
 
 function writeAll(outDir: string, result: AuditResult, sourcePath?: string): void {
@@ -254,6 +314,16 @@ function baseResult(checks: AuditResult["checks"], warnings: string[]): AuditRes
 
 /** A4: audit every well-known client config in one deterministic run. */
 function runDiscover(options: Options): number {
+  // Suppressions load first: any error exits 2 before any output.
+  let supp: { set: SuppressionSet; warnings: string[] } | null = null;
+  if (options.suppressPath) {
+    const loaded = loadSuppressions(options.suppressPath, options.maxBytes);
+    if ("error" in loaded) {
+      fail(loaded.error);
+      return 2;
+    }
+    supp = loaded;
+  }
   const d = discoverConfigs(options.maxBytes);
   // M-3 decision: zero configs found (no files, no warnings) is "nothing to
   // audit" — not_applicable + exit 0, so --discover cannot fail a CI build on
@@ -278,6 +348,10 @@ function runDiscover(options: Options): number {
     // warning (exit per findings), never exit 2.
     result.warnings.push("--tools is ignored with --discover; pass config paths instead");
   }
+  if (supp) {
+    result.warnings.push(...supp.warnings);
+    result = applySuppressions(result, supp.set, resolveAsOf(options));
+  }
   if (options.format === "all") {
     try {
       writeAll(options.outDir, result, "discovered-configs");
@@ -289,7 +363,7 @@ function runDiscover(options: Options): number {
   } else {
     process.stdout.write(emit(result, options.format));
   }
-  return exitCode(result, options.failOn, options.strict);
+  return exitCodeFor(result, options.failOn, options.strict);
 }
 
 /** Attach a --tools file across servers; returns the warning text or null. */
@@ -332,12 +406,22 @@ function attachTools(servers: McpServer[], toolsPath: string, maxBytes: number):
 
 /** Single-path scan: today's code path, byte-identical (I5). */
 function runSingle(configPath: string, options: Options): number {
+  // Suppressions load first: any error exits 2 before any output.
+  let supp: { set: SuppressionSet; warnings: string[] } | null = null;
+  if (options.suppressPath) {
+    const loadedSupp = loadSuppressions(options.suppressPath, options.maxBytes);
+    if ("error" in loadedSupp) {
+      fail(loadedSupp.error);
+      return 2;
+    }
+    supp = loadedSupp;
+  }
   const loaded = loadConfigAny(configPath, options.maxBytes, options.client);
   let toolsError: string | null = null;
   if ("loaded" in loaded && options.toolsPath) {
     toolsError = attachTools(loaded.loaded.config.servers, options.toolsPath, options.maxBytes);
   }
-  const result =
+  let result =
     "error" in loaded
       ? gateFailureResult(loaded.error.message, VERSION)
       : auditConfig(
@@ -349,6 +433,10 @@ function runSingle(configPath: string, options: Options): number {
   if (toolsError) {
     // Tool-file problems never abort the config audit; they surface as warnings.
     result.warnings.push(redactString(`--tools: ${toolsError}`));
+  }
+  if (supp) {
+    result.warnings.push(...supp.warnings);
+    result = applySuppressions(result, supp.set, resolveAsOf(options));
   }
   if ("error" in loaded) {
     fail(loaded.error.message);
@@ -367,21 +455,27 @@ function runSingle(configPath: string, options: Options): number {
   } else {
     process.stdout.write(emit(result, options.format, redactString(configPath)));
   }
-  return exitCode(result, options.failOn, options.strict);
+  return exitCodeFor(result, options.failOn, options.strict);
+}
+
+interface MultiLoad {
+  files: { key: string; format: string; loaded: MergeFile }[];
+  dupWarnings: string[];
+  inputErrors: string[];
 }
 
 /**
- * Multi-path scan (I5): every positional is honoured in one run. Symlinks
- * are refused wherever they appear (before any dedup, so order cannot
- * matter); duplicates are scanned once with a warning; unreadable files
- * become inputErrors (exit 2) without hiding the other files' findings.
+ * Load every named path in argv order (I5): symlinks refused first (order
+ * cannot matter), realpath dedup with a warning, load failures recorded.
+ * Shared by multi-path scan (partial results survive) and baseline (any
+ * failure aborts, since a partial baseline would be fail-open).
  */
-function runMulti(configPaths: string[], options: Options): number {
+function loadMultiPaths(configPaths: string[], options: Options): MultiLoad {
   const roots = sourceRoots();
   const seen = new Set<string>();
   const inputErrors: string[] = [];
   const dupWarnings: string[] = [];
-  const loadedFiles: { key: string; format: string; loaded: MergeFile }[] = [];
+  const files: MultiLoad["files"] = [];
   for (const p of configPaths) {
     const key = sourceKey(p, roots);
     let lst: { isSymbolicLink: () => boolean } | null = null;
@@ -412,7 +506,7 @@ function runMulti(configPaths: string[], options: Options): number {
       inputErrors.push(redactString(loaded.error.message));
       continue;
     }
-    loadedFiles.push({
+    files.push({
       key,
       format: loaded.loaded.format,
       loaded: {
@@ -423,6 +517,27 @@ function runMulti(configPaths: string[], options: Options): number {
       },
     });
   }
+  return { files, dupWarnings, inputErrors };
+}
+
+/**
+ * Multi-path scan (I5): every positional is honoured in one run. Symlinks
+ * are refused wherever they appear (before any dedup, so order cannot
+ * matter); duplicates are scanned once with a warning; unreadable files
+ * become inputErrors (exit 2) without hiding the other files' findings.
+ */
+function runMulti(configPaths: string[], options: Options): number {
+  // Suppressions load first: any error exits 2 before any output.
+  let supp: { set: SuppressionSet; warnings: string[] } | null = null;
+  if (options.suppressPath) {
+    const loadedSupp = loadSuppressions(options.suppressPath, options.maxBytes);
+    if ("error" in loadedSupp) {
+      fail(loadedSupp.error);
+      return 2;
+    }
+    supp = loadedSupp;
+  }
+  const { files: loadedFiles, dupWarnings, inputErrors } = loadMultiPaths(configPaths, options);
 
   let toolsError: string | null = null;
   if (loadedFiles.length > 0 && options.toolsPath) {
@@ -453,6 +568,10 @@ function runMulti(configPaths: string[], options: Options): number {
   if (toolsError) {
     result.warnings.push(redactString(`--tools: ${toolsError}`));
   }
+  if (supp) {
+    result.warnings.push(...supp.warnings);
+    result = applySuppressions(result, supp.set, resolveAsOf(options));
+  }
   if (inputErrors.length > 0) {
     for (const e of inputErrors) fail(e);
   }
@@ -468,7 +587,151 @@ function runMulti(configPaths: string[], options: Options): number {
   } else {
     process.stdout.write(emit(result, options.format));
   }
-  return exitCode(result, options.failOn, options.strict);
+  return exitCodeFor(result, options.failOn, options.strict);
+}
+
+/**
+ * Baseline generation (I10): accept the current findings into a suppression
+ * file. Not a gate — exit 0 on a successful write, 2 on input or write
+ * errors, never 1. Carries applied entries unchanged, adds one new entry
+ * per unsuppressed fail finding, drops expired and unmatched entries with
+ * warnings, and never overwrites its own --suppress input.
+ */
+function runBaseline(configPaths: string[], options: Options): number {
+  const outFile = options.outFile as string;
+  if (options.suppressPath) {
+    try {
+      if (realpathSync(outFile) === realpathSync(options.suppressPath)) {
+        fail(
+          "baseline --out must differ from --suppress; review the diff and replace the file yourself",
+        );
+        return 2;
+      }
+    } catch {
+      // A missing path falls through to the load errors below.
+    }
+  }
+  const asOf = resolveAsOf(options);
+  let supp: { set: SuppressionSet; warnings: string[] } | null = null;
+  if (options.suppressPath) {
+    const loadedSupp = loadSuppressions(options.suppressPath, options.maxBytes);
+    if ("error" in loadedSupp) {
+      fail(loadedSupp.error);
+      return 2;
+    }
+    supp = loadedSupp;
+  }
+
+  // Audit strictly: any unreadable input aborts, since a partial baseline
+  // would silently accept findings it never saw.
+  const stderrWarnings: string[] = [];
+  let result: AuditResult;
+  if (options.discover) {
+    const d = discoverConfigs(options.maxBytes);
+    if (d.readWarnings.length > 0) {
+      for (const w of d.readWarnings) fail(w);
+      return 2;
+    }
+    if (d.files.length === 0) {
+      result = notApplicableAll(VERSION, [], d.sources);
+    } else {
+      const merged = auditMany(d.files, VERSION);
+      result = baseResult(merged.checks, [...merged.warnings]);
+      result.sources = d.sources;
+    }
+    if (options.toolsPath) {
+      stderrWarnings.push("--tools is ignored with --discover; pass config paths instead");
+    }
+  } else if (configPaths.length === 1) {
+    const loaded = loadConfigAny(configPaths[0] as string, options.maxBytes, options.client);
+    if ("error" in loaded) {
+      fail(loaded.error.message);
+      return 2;
+    }
+    if (options.toolsPath) {
+      const toolsError = attachTools(
+        loaded.loaded.config.servers,
+        options.toolsPath,
+        options.maxBytes,
+      );
+      if (toolsError) stderrWarnings.push(redactString(`--tools: ${toolsError}`));
+    }
+    result = auditConfig(
+      loaded.loaded.config,
+      VERSION,
+      loaded.loaded.pointerBases,
+      loaded.loaded.adapterWarnings,
+    );
+  } else {
+    const { files, dupWarnings, inputErrors } = loadMultiPaths(configPaths, options);
+    if (inputErrors.length > 0) {
+      for (const e of inputErrors) fail(e);
+      return 2;
+    }
+    if (options.toolsPath) {
+      const toolsError = attachTools(
+        files.flatMap((f) => f.loaded.config.servers),
+        options.toolsPath,
+        options.maxBytes,
+      );
+      if (toolsError) stderrWarnings.push(redactString(`--tools: ${toolsError}`));
+    }
+    const merged = auditMany(
+      files.map((f) => f.loaded),
+      VERSION,
+    );
+    result = baseResult(merged.checks, [...dupWarnings, ...merged.warnings]);
+    result.sources = [...files]
+      .sort((a, b) => cmp(a.key, b.key))
+      .map((f) => ({ file: f.key, format: f.format, servers: f.loaded.config.servers.length }));
+  }
+
+  if (supp) {
+    result.warnings.push(...supp.warnings);
+    result = applySuppressions(result, supp.set, asOf);
+  }
+  // Every warning — scan, parse, expiry, unmatched — goes to stderr; stdout
+  // carries only the one-line summary.
+  for (const w of [...stderrWarnings, ...result.warnings]) fail(w);
+
+  const failFindings = result.checks.flatMap((c) => c.findings.filter((f) => f.status === "fail"));
+  const suppressedBy = new Set(
+    failFindings.filter((f) => f.suppressed).map((f) => (f.suppressed as { by: string }).by),
+  );
+  const carried = supp ? supp.set.entries.filter((e) => suppressedBy.has(e.selector)) : [];
+  const fresh = failFindings.filter((f) => !f.suppressed);
+  const entries: { selector: string; json: Record<string, string> }[] = [
+    ...carried.map((e) => ({
+      selector: e.selector,
+      json: {
+        ...(e.id !== undefined
+          ? { id: e.id }
+          : { checkId: e.checkId as string, pointer: e.pointer as string }),
+        reason: e.reason,
+        ...(e.expires !== undefined ? { expires: e.expires } : {}),
+      },
+    })),
+    ...fresh.map((f) => ({ selector: f.id, json: { id: f.id, reason: `baseline ${asOf}` } })),
+  ];
+  entries.sort((a, b) => cmp(a.selector, b.selector));
+  const doc = `${JSON.stringify({ version: 1, suppressions: entries.map((e) => e.json) }, null, 2)}\n`;
+
+  // Atomic write: temp file in the same directory, then rename; the target
+  // is never truncated first, and the temp file is unlinked in finally.
+  const tmp = `${outFile}.tmp-${process.pid}-${Math.floor(Math.random() * 1e9)}`;
+  try {
+    writeFileSync(tmp, doc, "utf8");
+    renameSync(tmp, outFile);
+  } catch (err) {
+    fail(`cannot write ${outFile}: ${err instanceof Error ? err.message : err}`);
+    return 2;
+  } finally {
+    rmSync(tmp, { force: true });
+  }
+  console.log(
+    `baseline: ${entries.length} entries (${carried.length} carried, ${fresh.length} new) → ${outFile}`,
+  );
+  return 0;
 }
 
 /** A6: re-render a saved audit.json (the Snapshot fulfilment path). */
@@ -495,8 +758,19 @@ function runReport(auditPath: string, options: Options): number {
     if (!Array.isArray(parsed.checks) || !Array.isArray(parsed.warnings)) return false;
     if (parsed.warnings.some((w) => typeof w !== "string")) return false;
     if (
+      parsed.schemaVersion !== undefined &&
+      parsed.schemaVersion !== "2.0" &&
+      parsed.schemaVersion !== "2.1"
+    )
+      return false;
+    if (
       parsed.inputErrors !== undefined &&
       (!Array.isArray(parsed.inputErrors) || parsed.inputErrors.some((e) => typeof e !== "string"))
+    )
+      return false;
+    if (
+      parsed.suppressedCount !== undefined &&
+      (!Number.isInteger(parsed.suppressedCount) || (parsed.suppressedCount as number) < 0)
     )
       return false;
     if (
@@ -530,6 +804,18 @@ function runReport(auditPath: string, options: Options): number {
         if (!Array.isArray(fr["frameworkRefs"])) return false;
         if ((fr["frameworkRefs"] as unknown[]).some((x) => typeof x !== "string")) return false;
         if (fr["scope"] !== undefined && !SCOPES.has(String(fr["scope"]))) return false;
+        if (fr["suppressed"] !== undefined) {
+          const sup = fr["suppressed"];
+          if (
+            sup === null ||
+            typeof sup !== "object" ||
+            Array.isArray(sup) ||
+            Object.keys(sup as Record<string, unknown>).some((k) => k !== "reason" && k !== "by") ||
+            typeof (sup as Record<string, unknown>)["reason"] !== "string" ||
+            typeof (sup as Record<string, unknown>)["by"] !== "string"
+          )
+            return false;
+        }
       }
     }
     return true;
@@ -563,6 +849,14 @@ function runReport(auditPath: string, options: Options): number {
         frameworkRefs: f.frameworkRefs.map((r) => redactString(r)),
         ...(f.unmapped === true ? { unmapped: true as const } : {}),
         ...(f.scope ? { scope: f.scope } : {}),
+        ...(f.suppressed
+          ? {
+              suppressed: {
+                reason: redactString(f.suppressed.reason),
+                by: redactString(f.suppressed.by),
+              },
+            }
+          : {}),
       })),
     })),
     warnings: (parsed.warnings as string[]).map((w) => redactString(w)),
@@ -576,6 +870,7 @@ function runReport(auditPath: string, options: Options): number {
         }
       : {}),
     ...(parsed.inputErrors ? { inputErrors: parsed.inputErrors.map((e) => redactString(e)) } : {}),
+    ...(parsed.suppressedCount !== undefined ? { suppressedCount: parsed.suppressedCount } : {}),
   };
   const html = options.format === "all" ? emitHtml(result) : emit(result, options.format);
   process.stdout.write(html);
@@ -586,6 +881,9 @@ function mainInner(argv: string[]): number {
   const { configPaths, options } = parseArgs(argv);
   if (options.reportMode) {
     return runReport(configPaths[0] as string, options);
+  }
+  if (options.baselineMode) {
+    return runBaseline(configPaths, options);
   }
   if (options.discover) {
     return runDiscover(options);

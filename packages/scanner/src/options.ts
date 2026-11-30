@@ -1,7 +1,7 @@
 import { CLIENT_FORMATS } from "./adapters/types.js";
 
 /** Which subcommand a flag may appear with. */
-export type CLIMode = "scan" | "report";
+export type CLIMode = "scan" | "report" | "baseline";
 
 export interface OptionSpec {
   flag: string;
@@ -43,7 +43,7 @@ export const OPTIONS: readonly OptionSpec[] = [
   {
     flag: "--max-bytes",
     arg: "<n>",
-    modes: ["scan", "report"],
+    modes: ["scan", "report", "baseline"],
     help: "per-file read cap in bytes (default 2097152)",
   },
   {
@@ -55,19 +55,37 @@ export const OPTIONS: readonly OptionSpec[] = [
     flag: "--client",
     arg: "<client>",
     values: CLIENT_FORMATS,
-    modes: ["scan"],
+    modes: ["scan", "baseline"],
     help: "override format auto-detection; applies to every file",
   },
   {
     flag: "--tools",
     arg: "<file>",
-    modes: ["scan"],
+    modes: ["scan", "baseline"],
     help: "tools list replacing native tools[] on matched servers",
   },
   {
     flag: "--discover",
-    modes: ["scan"],
+    modes: ["scan", "baseline"],
     help: "audit every well-known client config in one run",
+  },
+  {
+    flag: "--suppress",
+    arg: "<file>",
+    modes: ["scan", "baseline"],
+    help: "suppression file: matched fail findings stay reported but leave the gate",
+  },
+  {
+    flag: "--as-of",
+    arg: "<date>",
+    modes: ["scan", "baseline"],
+    help: "reference date YYYY-MM-DD for suppression expiry (default: today, UTC)",
+  },
+  {
+    flag: "--out",
+    arg: "<file>",
+    modes: ["baseline"],
+    help: "baseline output file (must differ from --suppress)",
   },
   {
     flag: "--help",
@@ -118,6 +136,7 @@ export function renderHelp(version: string): string {
     `  mcp-audit scan <config.json>... [options]   # one audit over every path`,
     `  mcp-audit scan --discover [options]    # audit every well-known client config in one run`,
     `  mcp-audit report <audit.json> [options]   # re-render a saved audit`,
+    `  mcp-audit baseline <config.json>... --out <file> [options]   # accept the current findings`,
     `  mcp-audit --version`,
     ``,
     `Options:`,

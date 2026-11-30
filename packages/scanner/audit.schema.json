@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/nitishagar/mcp-audit-platform/packages/scanner/audit.schema.json",
   "title": "mcp-audit AuditResult",
-  "description": "Output of `mcp-audit scan --format json` / audit.json. Schema version 2.0: adds not_applicable status, unassessable scope split (input vs coverage), and the schemaVersion field. Finding ids remain idScheme v1.",
+  "description": "Output of `mcp-audit scan --format json` / audit.json. Schema version 2.0: adds not_applicable status, unassessable scope split (input vs coverage), and the schemaVersion field. Schema version 2.1: adds suppressions (finding.suppressed, suppressedCount), present exactly when a suppression file was given. Finding ids remain idScheme v1.",
   "type": "object",
   "required": [
     "tool",
@@ -19,10 +19,11 @@
     "toolVersion": { "type": "string" },
     "framework": { "type": "string" },
     "idScheme": { "type": "string" },
-    "schemaVersion": { "type": "string", "const": "2.0" },
+    "schemaVersion": { "type": "string", "enum": ["2.0", "2.1"] },
     "checks": { "type": "array", "items": { "$ref": "#/$defs/checkResult" } },
     "warnings": { "type": "array", "items": { "type": "string" } },
     "inputErrors": { "type": "array", "items": { "type": "string" } },
+    "suppressedCount": { "type": "integer", "minimum": 0 },
     "sources": {
       "type": "array",
       "items": {
@@ -72,7 +73,16 @@
         "detail": { "type": "string" },
         "frameworkRefs": { "type": "array", "items": { "type": "string" } },
         "unmapped": { "type": "boolean", "const": true },
-        "scope": { "enum": ["input", "coverage"] }
+        "scope": { "enum": ["input", "coverage"] },
+        "suppressed": {
+          "type": "object",
+          "required": ["reason", "by"],
+          "additionalProperties": false,
+          "properties": {
+            "reason": { "type": "string" },
+            "by": { "type": "string" }
+          }
+        }
       },
       "allOf": [
         {

@@ -1,7 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,6 +9,7 @@ import { main } from "../src/cli.js";
 import { emitSarif } from "../src/emit.js";
 import { type AuditResult, auditConfig, loadConfig } from "../src/runner.js";
 import { assertFreshBuild } from "./helpers/fresh-build.js";
+import { validateSarifDoc as validateSarif } from "./helpers/sarif-validate.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pkgDir = resolve(here, "..");
@@ -20,56 +19,6 @@ afterEach(() => {
   vi.restoreAllMocks();
   delete process.env["MCP_AUDIT_DISCOVER_DIR"];
 });
-
-// Ajv ships CJS-only dists; load the default (draft-07 compatible) class
-// through require, following test/schema.test.ts.
-interface AjvInstance {
-  addFormat(name: string, format: { validate: (x: string) => boolean }): unknown;
-  compile(schema: unknown): ((data: unknown) => boolean) & { errors?: unknown };
-}
-type AjvCtor = new (opts: Record<string, unknown>) => AjvInstance;
-const nodeRequire = createRequire(import.meta.url);
-// biome-ignore lint/suspicious/noExplicitAny: CJS interop for ajv
-const Ajv = nodeRequire("ajv") as unknown as AjvCtor;
-
-const SARIF_SHA256 = "c3b4bb2d6093897483348925aaa73af03b3e3f4bd4ca38cef26dcb4212a2682e";
-// RFC 3986 §2 characters allowed in a URI reference, plus %XX escapes.
-const URI_REFERENCE_RE = /^(?:[A-Za-z0-9\-._~!$&'()*+,;=:@/?#]|%[0-9A-Fa-f]{2})*$/;
-
-function compileSarifValidator(): (data: unknown) => boolean {
-  const raw = readFileSync(join(here, "vendor/sarif-schema-2.1.0.json"));
-  expect(createHash("sha256").update(raw).digest("hex")).toBe(SARIF_SHA256);
-  const schema = JSON.parse(raw.toString("utf8")) as Record<string, unknown>;
-  delete schema["$schema"];
-  schema["$id"] = schema["id"];
-  delete schema["id"];
-  const ajv = new Ajv({ allErrors: true, strict: false });
-  ajv.addFormat("uri", {
-    validate: (x: string) => {
-      try {
-        new URL(x);
-        return true;
-      } catch {
-        return false;
-      }
-    },
-  });
-  ajv.addFormat("uri-reference", { validate: (x: string) => URI_REFERENCE_RE.test(x) });
-  ajv.addFormat("date-time", { validate: (x: string) => !Number.isNaN(Date.parse(x)) });
-  const validate = ajv.compile(schema);
-  return (data: unknown) => {
-    const ok = validate(data);
-    if (!ok) {
-      const errors = (validate.errors ?? []) as { instancePath: string; message?: string }[];
-      throw new Error(
-        `SARIF violates the OASIS schema: ${errors.map((e) => `${e.instancePath} ${e.message}`).join("; ")}`,
-      );
-    }
-    return true;
-  };
-}
-
-const validateSarif = compileSarifValidator();
 
 function scanSarif(args: string[]): { code: number; sarif: SarifDoc } {
   const chunks: string[] = [];
@@ -248,6 +197,37 @@ describe("SARIF validates against the OASIS schema with formats (I9)", () => {
     vi.restoreAllMocks();
     expect(repCode).toBe(0);
     expect(validateSarif(JSON.parse(repOut.join("")))).toBe(true);
+  });
+
+  it("a suppressed run validates", () => {
+    const chunks: string[] = [];
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(process.stdout, "write").mockImplementation(((c: unknown) => {
+      chunks.push(String(c));
+      return true;
+    }) as never);
+    main(["scan", fixture("vulnerable.json"), "--format", "json"]);
+    vi.restoreAllMocks();
+    const audit = JSON.parse(chunks.join("")) as {
+      checks: { findings: { id: string; status: string }[] }[];
+    };
+    const id = audit.checks.flatMap((c) => c.findings).find((f) => f.status === "fail")?.id;
+    if (!id) throw new Error("vulnerable fixture has no fail findings");
+    const dir = mkdtempSync(join(tmpdir(), "sarif-suppressed-"));
+    const supp = join(dir, "s.json");
+    writeFileSync(supp, JSON.stringify({ version: 1, suppressions: [{ id, reason: "r" }] }));
+    const suppressed = scanSarif([
+      "scan",
+      fixture("vulnerable.json"),
+      "--suppress",
+      supp,
+      "--format",
+      "sarif",
+    ]);
+    expect(
+      (suppressed.sarif.runs[0]?.results ?? []).some((r) => r.message.text.includes(`[${id}]`)),
+    ).toBe(false);
+    expect(validateSarif(suppressed.sarif)).toBe(true);
   });
 
   it("negative controls fail validation", () => {

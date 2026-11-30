@@ -10,7 +10,15 @@ import { redactString } from "./redact.js";
 export type Format = "json" | "sarif" | "summary" | "html";
 
 function allFailFindings(result: AuditResult) {
-  return result.checks.flatMap((c) => c.findings.filter((f) => f.status === "fail"));
+  return result.checks.flatMap((c) =>
+    c.findings.filter((f) => f.status === "fail" && !f.suppressed),
+  );
+}
+
+function allSuppressedFindings(result: AuditResult) {
+  return result.checks.flatMap((c) =>
+    c.findings.filter((f) => f.status === "fail" && f.suppressed),
+  );
 }
 
 /** Unassessable findings from ALL checks (a fail-status check can still carry
@@ -173,16 +181,21 @@ export function emitSummary(result: AuditResult): string {
   const fails = allFailFindings(result).sort(
     (a, b) => SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity] || cmp(a.id, b.id),
   );
+  const suppressed = allSuppressedFindings(result).sort(
+    (a, b) => SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity] || cmp(a.id, b.id),
+  );
   const inputUnass = allUnassessable(result).filter((x) => x.scope === "input");
   const coverageUnass = allUnassessable(result).filter((x) => x.scope === "coverage");
   const notApplicable = allNotApplicable(result);
   const passed = result.checks.filter((c) => c.status === "pass").length;
+  const suppressedClause =
+    result.suppressedCount !== undefined ? `, ${result.suppressedCount} suppressed` : "";
   const lines = [
     `# mcp-audit summary`,
     ``,
     `Tool: ${result.tool} ${result.toolVersion} · Framework: ${result.framework}`,
     ``,
-    `Checks: ${passed} passed, ${fails.length} finding(s), ${inputUnass.length} input-unassessable, ${coverageUnass.length} not determinable, ${notApplicable.length} not applicable.`,
+    `Checks: ${passed} passed, ${fails.length} finding(s)${suppressedClause}, ${inputUnass.length} input-unassessable, ${coverageUnass.length} not determinable, ${notApplicable.length} not applicable.`,
     ``,
   ];
   if (result.sources && result.sources.length > 0) {
@@ -196,6 +209,15 @@ export function emitSummary(result: AuditResult): string {
       lines.push(`- **[${f.severity}] ${f.checkId}** (${f.id}) at \`${f.pointer}\``);
       lines.push(`  ${f.detail}`);
       lines.push(`  Refs: ${f.frameworkRefs.join(", ")}`);
+    }
+    lines.push(``);
+  }
+  if (suppressed.length > 0) {
+    lines.push(`## Suppressed`, ``);
+    for (const f of suppressed) {
+      lines.push(
+        `- [${f.severity}] ${f.checkId} (${f.id}) at \`${f.pointer}\` — ${f.suppressed?.reason ?? ""}`,
+      );
     }
     lines.push(``);
   }

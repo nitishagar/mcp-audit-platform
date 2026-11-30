@@ -1,23 +1,13 @@
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import { main } from "../src/cli.js";
 import { emitJson } from "../src/emit.js";
 import { auditConfig, gateFailureResult, loadConfig } from "../src/runner.js";
+import { isValidAuditDoc, validateAuditDoc } from "./helpers/audit-validate.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixture = (name: string) => resolve(here, "../fixtures", name);
-const schema = JSON.parse(readFileSync(resolve(here, "../audit.schema.json"), "utf8"));
-
-// ajv ships CJS-only dists; under NodeNext ESM the default-import interop
-// mis-types the constructor, so load it through require with an explicit type.
-type Ajv2020Ctor = typeof import("ajv/dist/2020.js")["default"];
-const nodeRequire = createRequire(import.meta.url);
-const Ajv2020 = nodeRequire("ajv/dist/2020.js") as unknown as Ajv2020Ctor;
-
-const validator = new Ajv2020({ allErrors: true }).compile(schema);
 
 /** Every status-bearing fixture: gate failures + full audits. */
 const AUDIT_FIXTURES = [
@@ -30,15 +20,12 @@ const AUDIT_FIXTURES = [
 ];
 
 function validate(name: string, json: string) {
-  const ok = validator(JSON.parse(json));
-  if (!ok) {
-    const errors = validator.errors ?? [];
-    const detail = errors
-      .map((e: { instancePath: string; message?: string }) => `${e.instancePath} ${e.message}`)
-      .join("; ");
-    throw new Error(`${name} violates audit.schema.json: ${detail}`);
+  try {
+    validateAuditDoc(JSON.parse(json));
+  } catch (err) {
+    throw new Error(`${name} ${(err as Error).message}`);
   }
-  expect(ok).toBe(true);
+  expect(true).toBe(true);
 }
 
 describe("audit.schema.json (A0)", () => {
@@ -65,7 +52,7 @@ describe("audit.schema.json (A0)", () => {
     const first = checks[0];
     if (!first) throw new Error("gate result has no checks");
     delete first.scope;
-    expect(validator(mutated)).toBe(false);
+    expect(isValidAuditDoc(mutated)).toBe(false);
   });
 
   it("a multi-path result carrying sources and inputErrors validates", () => {
