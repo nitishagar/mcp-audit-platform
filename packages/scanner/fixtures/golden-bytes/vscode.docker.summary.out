@@ -1,0 +1,28 @@
+# mcp-audit summary
+
+Tool: mcp-audit 0.1.0 · Framework: OWASP MCP Top 10 v2025-beta
+
+Checks: 5 passed, 3 finding(s), 0 input-unassessable, 6 not determinable, 4 not applicable.
+
+## Findings
+
+- **[critical] PRIV-04** (499b67f7fa4e) at `servers.filesystem.args[3]`
+  filesystem docker launch uses --privileged (full host device/cgroup access); drop the escape or scope it to the minimum the server needs
+  Refs: OWASP MCP Top 10 v2025-beta: MCP02 Privilege Escalation via Scope Creep
+- **[critical] PRIV-04** (c8313725e4a7) at `servers.filesystem.args[5]`
+  filesystem docker launch uses -v /:/projects (host filesystem root mounted); drop the escape or scope it to the minimum the server needs
+  Refs: OWASP MCP Top 10 v2025-beta: MCP02 Privilege Escalation via Scope Creep
+- **[medium] INV-01** (31f7167101e8) at `servers.filesystem.args[6]`
+  filesystem launches image `mcp/filesystem` without a digest or exact-version tag; floating tags change under you
+  Refs: OWASP MCP Top 10 v2025-beta: MCP04 Software Supply Chain Attacks & Dependency Tampering
+
+## Not determinable from this input
+
+- **PRIV-01** (32dc714c5fe3) at `servers`: no tool schemas supplied (pass --tools or use native format with tools[])
+- **PRIV-02** (81604674b371) at `servers`: no tool schemas supplied (pass --tools or use native format with tools[])
+- **ARG-01** (d6b4c4cc61ce) at `servers`: no tool schemas supplied (pass --tools or use native format with tools[])
+- **ARG-02** (2d0c40ae0cf9) at `servers`: no tool schemas supplied (pass --tools or use native format with tools[])
+- **ARG-03** (b5b0e7deaa23) at `servers`: no tool schemas supplied (pass --tools or use native format with tools[])
+- **LOG-01** (f6ebc9fff25e) at `servers.filesystem`: filesystem audit logging is server-side and not determinable from this input; supply native "auditLog" or review the server's logging manually
+
+_Static analysis only — not a penetration test._

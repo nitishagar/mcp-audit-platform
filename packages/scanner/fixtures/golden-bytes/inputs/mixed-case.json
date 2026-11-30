@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem"]
+    },
+    "GitHub": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"]
+    }
+  },
+  "projects": {
+    "/opt/svc": {
+      "mcpServers": {
+        "svc": { "command": "npx", "args": ["-y", "svc-pkg"] }
+      }
+    },
+    "/Users/a/web": {
+      "mcpServers": {
+        "web": { "command": "npx", "args": ["-y", "web-pkg"] }
+      }
+    }
+  }
+}

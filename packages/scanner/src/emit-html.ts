@@ -1,6 +1,7 @@
 import { SEVERITY_RANK, type Finding } from "./schema.js";
 import type { AuditResult } from "./runner.js";
 import { ruleMeta } from "./rules.js";
+import { cmp } from "./core/order.js";
 
 /**
  * A6: print-ready HTML report (D-10(a) — the pack ships free in the CLI).
@@ -34,8 +35,8 @@ function fails(result: AuditResult): Finding[] {
         SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity] ||
         (EFFORT_RANK[ruleMeta(a.checkId)?.effort ?? "moderate"] ?? 1) -
           (EFFORT_RANK[ruleMeta(b.checkId)?.effort ?? "moderate"] ?? 1) ||
-        a.checkId.localeCompare(b.checkId) ||
-        a.id.localeCompare(b.id),
+        cmp(a.checkId, b.checkId) ||
+        cmp(a.id, b.id),
     );
 }
 

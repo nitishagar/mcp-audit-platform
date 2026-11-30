@@ -13,6 +13,7 @@ import { containerPrivilegeCheck, destructiveToolsCheck } from "../src/checks/to
 import { inventoryCheck } from "../src/checks/inventory.js";
 import { supplyChainCheck } from "../src/checks/supply-chain.js";
 import { auditConfig } from "../src/runner.js";
+import { TOKEN_STRINGS } from "./fixtures-data/redact-boundary.js";
 
 /** A2: table-driven derivation cases — ≥2 pass and ≥2 fail per changed check. */
 function statuses(result: ReturnType<typeof auditConfig>): Map<string, string> {
@@ -475,6 +476,41 @@ describe("SUP-01 bundled advisories (A5)", () => {
       servers: [{ name: "r", command: "npx", args: ["-y", "totally-unwatched@1.0.0"] }],
     });
     expect(out.filter((r) => r.status === "fail")).toHaveLength(0);
+  });
+});
+
+describe("SEC-02 token boundary (I1)", () => {
+  it("boundary: SEC-02 fails for a config holding each token form", () => {
+    for (const token of TOKEN_STRINGS) {
+      const result = auditConfig(
+        { servers: [{ name: "s", transport: "stdio", command: "c", notes: token }] },
+        "test",
+      );
+      expect(statuses(result).get("SEC-02"), token).toBe("fail");
+    }
+  });
+
+  it("boundary: SEC-02 flags a percent-escaped token in a url", () => {
+    const result = auditConfig(
+      {
+        servers: [
+          {
+            name: "api",
+            url: "https://mcp.example.com/sse?auth=Bearer%20sk-ant-api03-abcdefghijklmnop",
+          },
+        ],
+      },
+      "test",
+    );
+    expect(statuses(result).get("SEC-02")).toBe("fail");
+  });
+
+  it("boundary: SEC-02 passes for the task-runner-tool package arg", () => {
+    const result = auditConfig(
+      { servers: [{ name: "s", command: "npx", args: ["-y", "@acme/task-runner-tool@1.2.0"] }] },
+      "test",
+    );
+    expect(statuses(result).get("SEC-02")).toBe("pass");
   });
 });
 

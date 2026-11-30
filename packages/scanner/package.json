@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "bin": {
-    "mcp-audit": "./dist/cli.js"
+    "mcp-audit": "./dist/bin.js"
   },
   "files": [
     "dist"

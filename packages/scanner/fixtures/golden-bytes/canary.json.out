@@ -1,0 +1,166 @@
+{
+  "tool": "mcp-audit",
+  "toolVersion": "0.1.0",
+  "framework": "OWASP MCP Top 10 v2025-beta",
+  "idScheme": "v1",
+  "schemaVersion": "2.0",
+  "checks": [
+    {
+      "checkId": "INV-01",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "INV-02",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "SUP-01",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "AUTH-01",
+      "status": "not_applicable",
+      "findings": []
+    },
+    {
+      "checkId": "AUTH-02",
+      "status": "not_applicable",
+      "findings": []
+    },
+    {
+      "checkId": "AUTH-03",
+      "status": "not_applicable",
+      "findings": []
+    },
+    {
+      "checkId": "AUTH-04",
+      "status": "not_applicable",
+      "findings": []
+    },
+    {
+      "checkId": "PRIV-01",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "PRIV-02",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "PRIV-03",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "PRIV-04",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "ARG-01",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "ARG-02",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "ARG-03",
+      "status": "unassessable",
+      "scope": "coverage",
+      "findings": [
+        {
+          "id": "d2d5c45bfc69",
+          "checkId": "ARG-03",
+          "status": "unassessable",
+          "severity": "low",
+          "pointer": "servers",
+          "detail": "tool schemas are in the legacy params form; JSON-Schema strictness cannot be assessed from this input",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP05 Command Injection & Execution"
+          ],
+          "scope": "coverage"
+        }
+      ]
+    },
+    {
+      "checkId": "SEC-01",
+      "status": "fail",
+      "findings": [
+        {
+          "id": "98695c019b20",
+          "checkId": "SEC-01",
+          "status": "fail",
+          "severity": "high",
+          "pointer": "servers[0].api_key",
+          "detail": "canary-srv stores a live secret under key \"api_key\" (value withheld [REDACTED:api_key]); move it to a vault or environment reference",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP01 Token Mismanagement & Secret Exposure"
+          ]
+        },
+        {
+          "id": "6e7a32908fdb",
+          "checkId": "SEC-01",
+          "status": "fail",
+          "severity": "high",
+          "pointer": "servers[0].private_key",
+          "detail": "canary-srv stores a live secret under key \"private_key\" (value withheld [REDACTED:private_key]); move it to a vault or environment reference",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP01 Token Mismanagement & Secret Exposure"
+          ]
+        },
+        {
+          "id": "69a4485c7660",
+          "checkId": "SEC-01",
+          "status": "fail",
+          "severity": "high",
+          "pointer": "servers[0].token",
+          "detail": "canary-srv stores a live secret under key \"token\" (value withheld [REDACTED:token]); move it to a vault or environment reference",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP01 Token Mismanagement & Secret Exposure"
+          ]
+        },
+        {
+          "id": "cbc590790bd9",
+          "checkId": "SEC-01",
+          "status": "fail",
+          "severity": "high",
+          "pointer": "servers[0].webhook",
+          "detail": "canary-srv stores a live secret under key \"webhook\" (value withheld [REDACTED:webhook]); move it to a vault or environment reference",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP01 Token Mismanagement & Secret Exposure"
+          ]
+        }
+      ]
+    },
+    {
+      "checkId": "SEC-02",
+      "status": "fail",
+      "findings": [
+        {
+          "id": "095dbe839f1f",
+          "checkId": "SEC-02",
+          "status": "fail",
+          "severity": "critical",
+          "pointer": "servers[0].notes",
+          "detail": "canary-srv has a secret-shaped value under key \"notes\" (value withheld [REDACTED:pattern]); rotate and vault it",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP01 Token Mismanagement & Secret Exposure"
+          ]
+        }
+      ]
+    },
+    {
+      "checkId": "LOG-01",
+      "status": "pass",
+      "findings": []
+    }
+  ],
+  "warnings": []
+}

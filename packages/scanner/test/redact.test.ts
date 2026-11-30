@@ -1,11 +1,13 @@
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { main } from "../src/cli.js";
 import { emitJson, emitSarif, emitSummary } from "../src/emit.js";
 import { isDenylistedKey, redactString, redactValue } from "../src/redact.js";
 import { auditConfig, gateFailureResult, loadConfig } from "../src/runner.js";
+import { BENIGN_STRINGS, TOKEN_STRINGS } from "./fixtures-data/redact-boundary.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixture = (name: string) => resolve(here, "../fixtures", name);
@@ -126,6 +128,138 @@ describe("redaction (I4)", () => {
       "accessKey",
     ]) {
       expect(isDenylistedKey(key), key).toBe(true);
+    }
+  });
+});
+
+// The egress token: the fixture directory carries this full secret-shaped
+// value, and the `ghp_abcdef` prefix is asserted absent from every stream.
+const EGRESS_TOKEN = "ghp_abcdefghijklmnopqrstuvwxyz0123456789";
+const EGRESS_SUB = "ghp_abcdef";
+
+describe("egress: no secret-shaped path on any stream (I1)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    delete process.env["MCP_AUDIT_DISCOVER_DIR"];
+  });
+
+  function capture() {
+    const out: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((...a: unknown[]) => out.push(String(a[0])));
+    vi.spyOn(console, "error").mockImplementation((...a: unknown[]) => out.push(String(a[0])));
+    vi.spyOn(process.stdout, "write").mockImplementation(((c: unknown) => {
+      out.push(String(c));
+      return true;
+    }) as never);
+    return out;
+  }
+
+  function secretHome(): string {
+    const base = mkdtempSync(join(tmpdir(), "egress-"));
+    const dir = join(base, `proj-${EGRESS_TOKEN}`);
+    mkdirSync(dir, { recursive: true });
+    return dir;
+  }
+
+  it("egress: scan of a missing path in a secret-shaped directory", () => {
+    const dir = secretHome();
+    const out = capture();
+    const code = main(["scan", join(dir, "missing.json"), "--format", "json"]);
+    expect(code).toBe(2);
+    expect(out.join("\n")).not.toContain(EGRESS_SUB);
+  });
+
+  it("egress: scan of a valid file in a secret-shaped directory, all formats", () => {
+    const dir = secretHome();
+    const valid = join(dir, "clean.json");
+    writeFileSync(valid, readFileSync(fixture("clean.json")));
+    for (const f of ["json", "sarif", "summary", "html"]) {
+      const out = capture();
+      const code = main(["scan", valid, "--format", f]);
+      expect(code).toBe(0);
+      expect(out.join("\n"), f).not.toContain(EGRESS_SUB);
+      vi.restoreAllMocks();
+    }
+  });
+
+  it("egress: discover over secret-shaped paths with --format all", () => {
+    const dir = secretHome();
+    const srv = { mcpServers: { fs: { command: "npx", args: ["-y", "pkg@1.0.0"] } } };
+    writeFileSync(join(dir, ".mcp.json"), JSON.stringify(srv));
+    writeFileSync(join(dir, ".claude.json"), JSON.stringify({ mcpServers: srv.mcpServers }));
+    mkdirSync(join(dir, ".cursor"), { recursive: true });
+    writeFileSync(join(dir, ".cursor", "mcp.json"), JSON.stringify(srv));
+    mkdirSync(join(dir, ".vscode"), { recursive: true });
+    writeFileSync(join(dir, ".vscode", "mcp.json"), JSON.stringify({ servers: {} }));
+    process.env["MCP_AUDIT_DISCOVER_DIR"] = dir;
+    const outDir = join(mkdtempSync(join(tmpdir(), "egress-out-")), "audit-out");
+    const out = capture();
+    const code = main(["scan", "--discover", "--format", "all", "--out-dir", outDir]);
+    expect([0, 1, 2]).toContain(code);
+    const files = ["audit.json", "audit.sarif", "report.html", "summary.md"].map((n) =>
+      readFileSync(join(outDir, n), "utf8"),
+    );
+    expect([...out, ...files].join("\n")).not.toContain(EGRESS_SUB);
+  });
+
+  it("egress: report of a hostile audit.json, all formats", () => {
+    const dir = secretHome();
+    const hostile = {
+      tool: "mcp-audit",
+      toolVersion: "0.1.0",
+      framework: "OWASP MCP Top 10 v2025-beta",
+      idScheme: "v1",
+      schemaVersion: "2.0",
+      checks: [
+        {
+          checkId: "SEC-01",
+          status: "fail",
+          findings: [
+            {
+              id: "aaaaaaaaaaaa",
+              checkId: "SEC-01",
+              status: "fail",
+              severity: "high",
+              pointer: "servers[0]",
+              detail: "note",
+              frameworkRefs: ["x"],
+            },
+          ],
+        },
+      ],
+      warnings: ["w"],
+      sources: [{ file: join(dir, "x.json"), format: "cursor", servers: 1 }],
+      smuggled: EGRESS_TOKEN,
+      nested: { deep: EGRESS_TOKEN },
+    };
+    const auditPath = join(dir, "audit.json");
+    writeFileSync(auditPath, JSON.stringify(hostile));
+    for (const f of ["json", "sarif", "summary", "html"]) {
+      const out = capture();
+      const code = main(["report", auditPath, "--format", f]);
+      expect(code).toBe(0);
+      const text = out.join("\n");
+      expect(text, f).not.toContain(EGRESS_SUB);
+      expect(text, `${f} drops unknown keys`).not.toContain("smuggled");
+      vi.restoreAllMocks();
+    }
+  });
+});
+
+describe("token boundary (I1): benign text survives, tokens redact", () => {
+  it("boundary: the 7 benign strings are byte-identical through redactString", () => {
+    expect(BENIGN_STRINGS).toHaveLength(7);
+    for (const b of BENIGN_STRINGS) {
+      expect(redactString(b), b).toBe(b);
+    }
+  });
+
+  it("boundary: the 10 token forms are redacted", () => {
+    expect(TOKEN_STRINGS).toHaveLength(10);
+    for (const t of TOKEN_STRINGS) {
+      const redacted = redactString(t);
+      expect(redacted, t).toContain("[REDACTED:pattern]");
+      expect(redacted, t).not.toBe(t);
     }
   });
 });

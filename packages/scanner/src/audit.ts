@@ -1,4 +1,5 @@
 import { CHECKS } from "./checks/index.js";
+import { cmp } from "./core/order.js";
 import { FRAMEWORK, severityFor } from "./severity-map.js";
 import {
   type CheckResult,
@@ -241,8 +242,8 @@ export function auditConfig(
             r.status === "unassessable" ? (r.scope ?? "coverage") : undefined,
           ),
         );
-        // Canonical order: sort by (checkId, pointer).
-        findings.sort((a, b) => a.pointer.localeCompare(b.pointer));
+        // Canonical order: sort by (checkId, pointer), locale-pinned (I14).
+        findings.sort((a, b) => cmp(a.pointer, b.pointer));
         return {
           checkId: check.id,
           status,

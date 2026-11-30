@@ -1,0 +1,165 @@
+{
+  "tool": "mcp-audit",
+  "toolVersion": "0.1.0",
+  "framework": "OWASP MCP Top 10 v2025-beta",
+  "idScheme": "v1",
+  "schemaVersion": "2.0",
+  "checks": [
+    {
+      "checkId": "INV-01",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "INV-02",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "SUP-01",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "AUTH-01",
+      "status": "not_applicable",
+      "findings": []
+    },
+    {
+      "checkId": "AUTH-02",
+      "status": "not_applicable",
+      "findings": []
+    },
+    {
+      "checkId": "AUTH-03",
+      "status": "not_applicable",
+      "findings": []
+    },
+    {
+      "checkId": "AUTH-04",
+      "status": "not_applicable",
+      "findings": []
+    },
+    {
+      "checkId": "PRIV-01",
+      "status": "unassessable",
+      "scope": "coverage",
+      "findings": [
+        {
+          "id": "32dc714c5fe3",
+          "checkId": "PRIV-01",
+          "status": "unassessable",
+          "severity": "high",
+          "pointer": "servers",
+          "detail": "no tool schemas supplied (pass --tools or use native format with tools[])",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP02 Privilege Escalation via Scope Creep"
+          ],
+          "scope": "coverage"
+        }
+      ]
+    },
+    {
+      "checkId": "PRIV-02",
+      "status": "unassessable",
+      "scope": "coverage",
+      "findings": [
+        {
+          "id": "81604674b371",
+          "checkId": "PRIV-02",
+          "status": "unassessable",
+          "severity": "medium",
+          "pointer": "servers",
+          "detail": "no tool schemas supplied (pass --tools or use native format with tools[])",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP02 Privilege Escalation via Scope Creep"
+          ],
+          "scope": "coverage"
+        }
+      ]
+    },
+    {
+      "checkId": "PRIV-03",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "PRIV-04",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "ARG-01",
+      "status": "unassessable",
+      "scope": "coverage",
+      "findings": [
+        {
+          "id": "d6b4c4cc61ce",
+          "checkId": "ARG-01",
+          "status": "unassessable",
+          "severity": "medium",
+          "pointer": "servers",
+          "detail": "no tool schemas supplied (pass --tools or use native format with tools[])",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP05 Command Injection & Execution"
+          ],
+          "scope": "coverage"
+        }
+      ]
+    },
+    {
+      "checkId": "ARG-02",
+      "status": "unassessable",
+      "scope": "coverage",
+      "findings": [
+        {
+          "id": "2d0c40ae0cf9",
+          "checkId": "ARG-02",
+          "status": "unassessable",
+          "severity": "critical",
+          "pointer": "servers",
+          "detail": "no tool schemas supplied (pass --tools or use native format with tools[])",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP03 Tool Poisoning"
+          ],
+          "scope": "coverage"
+        }
+      ]
+    },
+    {
+      "checkId": "ARG-03",
+      "status": "unassessable",
+      "scope": "coverage",
+      "findings": [
+        {
+          "id": "b5b0e7deaa23",
+          "checkId": "ARG-03",
+          "status": "unassessable",
+          "severity": "low",
+          "pointer": "servers",
+          "detail": "no tool schemas supplied (pass --tools or use native format with tools[])",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP05 Command Injection & Execution"
+          ],
+          "scope": "coverage"
+        }
+      ]
+    },
+    {
+      "checkId": "SEC-01",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "SEC-02",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "LOG-01",
+      "status": "pass",
+      "findings": []
+    }
+  ],
+  "warnings": []
+}

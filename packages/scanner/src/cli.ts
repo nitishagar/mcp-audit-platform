@@ -22,6 +22,7 @@ import { discoverConfigs } from "./adapters/discover.js";
 import { parseToolsFile } from "./adapters/tools.js";
 import { CLIENT_FORMATS, type ClientFormat } from "./adapters/types.js";
 import { SEVERITY_RANK, type Severity } from "./schema.js";
+import { isMainModule } from "./core/main-module.js";
 
 /**
  * B1: single source of truth for the tool version — the package manifest.
@@ -65,6 +66,37 @@ determinable" with no exit effect; pass --strict to treat those as 2.
 Static analysis only — not a penetration test. It never probes live
 systems or runs attacks.`;
 
+/** Thrown by parseArgs for flag/usage problems; run() maps it to exit 2. */
+export class UsageError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "UsageError";
+  }
+}
+
+/** Internal: --help/--version already printed on stdout; unwind with code. */
+class HelpExit {
+  constructor(readonly code: number) {}
+}
+
+/** Single stderr writer (I1): every CLI error routes through redaction. */
+export function fail(msg: string): void {
+  console.error(`mcp-audit: ${redactString(msg)}`);
+}
+
+/**
+ * Map async stdout errors onto the I2 order. A closed reader (EPIPE) keeps
+ * the run's computed code with no stack; any other write error is exit 2.
+ * Shared by bin.ts and the dist/cli.js back-compat launcher.
+ */
+export function installStdoutGuard(): void {
+  process.stdout.on("error", (e: NodeJS.ErrnoException) => {
+    if (e.code === "EPIPE") process.exit(process.exitCode ?? 0);
+    fail(`stdout: ${e.message}`);
+    process.exit(2);
+  });
+}
+
 interface Options {
   format: Format | "all";
   outDir: string;
@@ -91,11 +123,11 @@ function parseArgs(argv: string[]): { configPath: string; options: Options } {
     const arg = argv[i] as string;
     if (arg === "--help" || arg === "-h") {
       console.log(HELP);
-      process.exit(0);
+      throw new HelpExit(0);
     }
     if (arg === "--version") {
       console.log(`mcp-audit ${VERSION}`);
-      process.exit(0);
+      throw new HelpExit(0);
     }
     if (arg === "--format") options.format = (argv[++i] ?? "") as Options["format"];
     else if (arg === "--out-dir") options.outDir = argv[++i] ?? options.outDir;
@@ -106,53 +138,44 @@ function parseArgs(argv: string[]): { configPath: string; options: Options } {
     else if (arg === "--tools") {
       const v = argv[++i];
       if (v === undefined) {
-        console.error("--tools requires a file path");
-        process.exit(2);
+        throw new UsageError("--tools requires a file path");
       }
       options.toolsPath = v;
     } else if (arg === "--client") {
       const v = argv[++i] ?? "";
       if (!CLIENT_FORMATS.includes(v as ClientFormat)) {
-        console.error(`unsupported --client ${v}; supported: ${CLIENT_FORMATS.join(", ")}`);
-        process.exit(2);
+        throw new UsageError(`unsupported --client ${v}; supported: ${CLIENT_FORMATS.join(", ")}`);
       }
       options.client = v as ClientFormat;
     } else if (arg.startsWith("--")) {
-      console.error(`unknown flag: ${arg}\n${HELP}`);
-      process.exit(2);
+      throw new UsageError(`unknown flag: ${arg}\n${HELP}`);
     } else positional.push(arg);
   }
   if (positional[0] === "report") {
     options.reportMode = true;
     if (typeof positional[1] !== "string") {
-      console.error(HELP);
-      process.exit(2);
+      throw new UsageError(HELP);
     }
     return { configPath: positional[1], options };
   }
   if (positional[0] !== "scan") {
-    console.error(HELP);
-    process.exit(2);
+    throw new UsageError(HELP);
   }
   if (options.discover && typeof positional[1] === "string") {
-    console.error("--discover takes no config path; it scans the well-known client configs");
-    process.exit(2);
+    throw new UsageError("--discover takes no config path; it scans the well-known client configs");
   }
   if (!options.discover && typeof positional[1] !== "string") {
-    console.error(HELP);
-    process.exit(2);
+    throw new UsageError(HELP);
   }
   if (!["json", "sarif", "summary", "html", "all"].includes(options.format)) {
-    console.error(`invalid --format: ${options.format}\n${HELP}`);
-    process.exit(2);
+    throw new UsageError(`invalid --format: ${options.format}\n${HELP}`);
   }
-  if (!(options.failOn in SEVERITY_RANK)) {
-    console.error(`invalid --fail-on: ${options.failOn}\n${HELP}`);
-    process.exit(2);
+  // Own-key lookup: prototype names (toString, __proto__) are not severities.
+  if (!Object.hasOwn(SEVERITY_RANK, options.failOn)) {
+    throw new UsageError(`invalid --fail-on: ${options.failOn}\n${HELP}`);
   }
   if (!Number.isInteger(options.maxBytes) || options.maxBytes <= 0) {
-    console.error(`invalid --max-bytes: ${argv.join(" ")}\n${HELP}`);
-    process.exit(2);
+    throw new UsageError(`invalid --max-bytes: ${argv.join(" ")}\n${HELP}`);
   }
   // --discover mode has no config path; the audit runs over well-known files.
   const configPath = options.discover ? "" : (positional[1] as string);
@@ -205,7 +228,7 @@ function runDiscover(options: Options): number {
   const zeroFound = d.config.servers.length === 0 && d.warnings.length === 0;
   const bases = d.config.servers.map((s) => {
     const f = (s as { _sourceFile?: string })._sourceFile ?? "";
-    return f ? `${f}::${s._pointerBase}` : s._pointerBase;
+    return f ? `${redactString(f)}::${s._pointerBase}` : s._pointerBase;
   });
   const result = zeroFound
     ? notApplicableAll(VERSION, ["no client configs found on this machine"], d.sources)
@@ -215,9 +238,7 @@ function runDiscover(options: Options): number {
     try {
       writeAll(options.outDir, result, "discovered-configs");
     } catch (err) {
-      console.error(
-        `mcp-audit: cannot write ${options.outDir}: ${err instanceof Error ? err.message : err}`,
-      );
+      fail(`cannot write ${options.outDir}: ${err instanceof Error ? err.message : err}`);
       return 2;
     }
     console.log(emit(result, "summary"));
@@ -229,27 +250,47 @@ function runDiscover(options: Options): number {
 
 /** A6: re-render a saved audit.json (the Snapshot fulfilment path). */
 function runReport(auditPath: string, options: Options): number {
+  if (!["json", "sarif", "summary", "html", "all"].includes(options.format)) {
+    fail(`invalid --format: ${options.format}\n${HELP}`);
+    return 2;
+  }
   const file = readJsonFile(auditPath, options.maxBytes);
   if ("error" in file) {
-    console.error(`mcp-audit: ${file.error.message}`);
+    fail(file.error.message);
     return 2;
   }
   const parsed = file.parsed as Partial<AuditResult>;
   // Full shape validation: a hostile audit.json must exit 2 cleanly, never
   // crash the renderer or smuggle markup into a buyer deliverable (M2).
   const SEVERITIES = new Set(["critical", "high", "medium", "low"]);
+  const SCOPES = new Set(["input", "coverage"]);
   const valid = (() => {
     if (parsed === null || typeof parsed !== "object") return false;
     if (typeof parsed.tool !== "string" || typeof parsed.toolVersion !== "string") return false;
     if (typeof parsed.framework !== "string" || typeof parsed.idScheme !== "string") return false;
     if (!Array.isArray(parsed.checks) || !Array.isArray(parsed.warnings)) return false;
     if (parsed.warnings.some((w) => typeof w !== "string")) return false;
+    if (
+      parsed.sources !== undefined &&
+      (!Array.isArray(parsed.sources) ||
+        parsed.sources.some(
+          (s) =>
+            s === null ||
+            typeof s !== "object" ||
+            typeof (s as { file?: unknown }).file !== "string" ||
+            typeof (s as { format?: unknown }).format !== "string" ||
+            typeof (s as { servers?: unknown }).servers !== "number" ||
+            !Number.isFinite((s as { servers?: unknown }).servers as number),
+        ))
+    )
+      return false;
     for (const c of parsed.checks) {
       if (c === null || typeof c !== "object") return false;
       const cr = c as unknown as Record<string, unknown>;
       if (typeof cr["checkId"] !== "string" || !Array.isArray(cr["findings"])) return false;
       if (!["pass", "fail", "unassessable", "not_applicable"].includes(String(cr["status"])))
         return false;
+      if (cr["scope"] !== undefined && !SCOPES.has(String(cr["scope"]))) return false;
       for (const f of cr["findings"] as unknown[]) {
         if (f === null || typeof f !== "object") return false;
         const fr = f as Record<string, unknown>;
@@ -259,32 +300,59 @@ function runReport(auditPath: string, options: Options): number {
         if (typeof fr["pointer"] !== "string" || typeof fr["detail"] !== "string") return false;
         if (!Array.isArray(fr["frameworkRefs"])) return false;
         if ((fr["frameworkRefs"] as unknown[]).some((x) => typeof x !== "string")) return false;
+        if (fr["scope"] !== undefined && !SCOPES.has(String(fr["scope"]))) return false;
       }
     }
     return true;
   })();
   if (!valid) {
-    console.error(`mcp-audit: ${auditPath} is not an audit.json produced by mcp-audit scan`);
+    fail(`${auditPath} is not an audit.json produced by mcp-audit scan`);
     return 2;
   }
-  const result = parsed as AuditResult;
-  // I4 trust boundary: the file's provenance (scanner version, integrity) is
-  // unknown — re-run redaction over every carried string before rendering.
-  result.warnings = result.warnings.map((w) => redactString(w));
-  for (const c of result.checks as unknown as {
-    findings: { pointer: string; detail: string }[];
-  }[]) {
-    for (const f of c.findings) {
-      f.pointer = redactString(f.pointer);
-      f.detail = redactString(f.detail);
-    }
-  }
+  // Allow-list rebuild: unknown top-level keys are dropped (a hostile file
+  // cannot smuggle keys into re-rendered output), and every carried string
+  // is re-redacted — the file's provenance is unknown (I4 trust boundary).
+  const result: AuditResult = {
+    tool: redactString(parsed.tool as string),
+    toolVersion: redactString(parsed.toolVersion as string),
+    framework: redactString(parsed.framework as string),
+    idScheme: redactString(parsed.idScheme as string),
+    schemaVersion: redactString(
+      typeof parsed.schemaVersion === "string" ? parsed.schemaVersion : "2.0",
+    ),
+    checks: (parsed.checks as AuditResult["checks"]).map((c) => ({
+      checkId: redactString(c.checkId),
+      status: c.status,
+      ...(c.scope ? { scope: c.scope } : {}),
+      findings: c.findings.map((f) => ({
+        id: redactString(f.id),
+        checkId: redactString(f.checkId),
+        status: f.status,
+        severity: f.severity,
+        pointer: redactString(f.pointer),
+        detail: redactString(f.detail),
+        frameworkRefs: f.frameworkRefs.map((r) => redactString(r)),
+        ...(f.unmapped === true ? { unmapped: true as const } : {}),
+        ...(f.scope ? { scope: f.scope } : {}),
+      })),
+    })),
+    warnings: (parsed.warnings as string[]).map((w) => redactString(w)),
+    ...(parsed.sources
+      ? {
+          sources: parsed.sources.map((s) => ({
+            file: redactString(s.file),
+            format: redactString(s.format),
+            servers: s.servers,
+          })),
+        }
+      : {}),
+  };
   const html = options.format === "all" ? emitHtml(result) : emit(result, options.format);
   process.stdout.write(html);
   return 0;
 }
 
-export function main(argv: string[]): number {
+function mainInner(argv: string[]): number {
   const { configPath, options } = parseArgs(argv);
   if (options.reportMode) {
     return runReport(configPath, options);
@@ -344,7 +412,7 @@ export function main(argv: string[]): number {
     result.warnings.push(redactString(`--tools: ${toolsError}`));
   }
   if ("error" in loaded) {
-    console.error(`mcp-audit: ${loaded.error.message}`);
+    fail(loaded.error.message);
   }
 
   if (options.format === "all") {
@@ -353,9 +421,7 @@ export function main(argv: string[]): number {
       // redaction as every other output string.
       writeAll(options.outDir, result, redactString(configPath));
     } catch (err) {
-      console.error(
-        `mcp-audit: cannot write ${options.outDir}: ${err instanceof Error ? err.message : err}`,
-      );
+      fail(`cannot write ${options.outDir}: ${err instanceof Error ? err.message : err}`);
       return 2;
     }
     console.log(emit(result, "summary"));
@@ -365,8 +431,35 @@ export function main(argv: string[]): number {
   return exitCode(result, options.failOn, options.strict);
 }
 
-// Only run when executed directly (importable for tests without side effects).
-const invokedAs = process.argv[1] ? resolve(process.argv[1]) : "";
-if (invokedAs === fileURLToPath(import.meta.url)) {
-  process.exit(main(process.argv.slice(2)));
+/**
+ * Totally-ordered entry point (I2): usage problems exit 2 with usage on
+ * stderr; anything else unexpected exits 2 with one redacted line and no
+ * raw stack. MCP_AUDIT_DEBUG=1 additionally prints the redacted stack.
+ */
+export function run(argv: string[]): number {
+  try {
+    return mainInner(argv);
+  } catch (err) {
+    if (err instanceof HelpExit) return err.code;
+    if (err instanceof UsageError) {
+      fail(err.message);
+      return 2;
+    }
+    const raw = err instanceof Error ? err.message : String(err);
+    fail(raw.split("\n")[0] ?? "unexpected error");
+    if (process.env["MCP_AUDIT_DEBUG"] === "1" && err instanceof Error && err.stack) {
+      console.error(redactString(err.stack));
+    }
+    return 2;
+  }
+}
+
+/** Historical name for run(); kept for tests and direct cli.js callers. */
+export const main = run;
+
+// Back-compat launcher: direct `node dist/cli.js …` keeps working through a
+// realpath guard (the installed bin is dist/bin.js, which runs unconditionally).
+if (isMainModule(import.meta.url)) {
+  installStdoutGuard();
+  process.exitCode = run(process.argv.slice(2));
 }

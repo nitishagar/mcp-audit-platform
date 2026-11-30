@@ -1,0 +1,109 @@
+{
+  "tool": "mcp-audit",
+  "toolVersion": "0.1.0",
+  "framework": "OWASP MCP Top 10 v2025-beta",
+  "idScheme": "v1",
+  "schemaVersion": "2.0",
+  "checks": [
+    {
+      "checkId": "INV-01",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "INV-02",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "SUP-01",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "AUTH-01",
+      "status": "not_applicable",
+      "findings": []
+    },
+    {
+      "checkId": "AUTH-02",
+      "status": "not_applicable",
+      "findings": []
+    },
+    {
+      "checkId": "AUTH-03",
+      "status": "not_applicable",
+      "findings": []
+    },
+    {
+      "checkId": "AUTH-04",
+      "status": "not_applicable",
+      "findings": []
+    },
+    {
+      "checkId": "PRIV-01",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "PRIV-02",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "PRIV-03",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "PRIV-04",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "ARG-01",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "ARG-02",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "ARG-03",
+      "status": "unassessable",
+      "scope": "coverage",
+      "findings": [
+        {
+          "id": "d2d5c45bfc69",
+          "checkId": "ARG-03",
+          "status": "unassessable",
+          "severity": "low",
+          "pointer": "servers",
+          "detail": "tool schemas are in the legacy params form; JSON-Schema strictness cannot be assessed from this input",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP05 Command Injection & Execution"
+          ],
+          "scope": "coverage"
+        }
+      ]
+    },
+    {
+      "checkId": "SEC-01",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "SEC-02",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "LOG-01",
+      "status": "pass",
+      "findings": []
+    }
+  ],
+  "warnings": []
+}

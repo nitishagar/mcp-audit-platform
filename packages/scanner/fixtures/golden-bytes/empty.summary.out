@@ -1,0 +1,27 @@
+# mcp-audit summary
+
+Tool: mcp-audit 0.1.0 · Framework: OWASP MCP Top 10 v2025-beta
+
+Checks: 0 passed, 0 finding(s), 17 input-unassessable, 0 not determinable, 0 not applicable.
+
+## Unassessable (input errors)
+
+- **INV-01** (152b1502969a) at `config`: fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})
+- **INV-02** (302c4026cdfd) at `config`: fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})
+- **SUP-01** (eac699a3fd64) at `config`: fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})
+- **AUTH-01** (041f5461ff5f) at `config`: fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})
+- **AUTH-02** (b7ae7dd9883b) at `config`: fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})
+- **AUTH-03** (59bd767f6f96) at `config`: fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})
+- **AUTH-04** (a55f4f6293de) at `config`: fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})
+- **PRIV-01** (1cfcf65ea660) at `config`: fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})
+- **PRIV-02** (548c55552115) at `config`: fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})
+- **PRIV-03** (943020e39621) at `config`: fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})
+- **PRIV-04** (5ad2058af7c3) at `config`: fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})
+- **ARG-01** (8d6b0e36232a) at `config`: fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})
+- **ARG-02** (fae0fffab2d0) at `config`: fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})
+- **ARG-03** (5aaf4bab38ae) at `config`: fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})
+- **SEC-01** (404079c58ed1) at `config`: fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})
+- **SEC-02** (41c427886364) at `config`: fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})
+- **LOG-01** (470e74f02bdb) at `config`: fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})
+
+_Static analysis only — not a penetration test._

@@ -1,0 +1,27 @@
+# mcp-audit summary
+
+Tool: mcp-audit 0.1.0 · Framework: OWASP MCP Top 10 v2025-beta
+
+Checks: 5 passed, 2 finding(s), 0 input-unassessable, 8 not determinable, 4 not applicable.
+
+## Findings
+
+- **[medium] INV-01** (aa399d2c602e) at `mcpServers.filesystem.args[1]`
+  filesystem launches `@modelcontextprotocol/server-filesystem` without an exact version pin; pin an exact version so the code can be audited against advisories
+  Refs: OWASP MCP Top 10 v2025-beta: MCP04 Software Supply Chain Attacks & Dependency Tampering
+- **[medium] INV-01** (c670833ffdf1) at `mcpServers.filesystem-latest.args[1]`
+  filesystem-latest launches `@modelcontextprotocol/server-filesystem@latest` without an exact version pin; pin an exact version so the code can be audited against advisories
+  Refs: OWASP MCP Top 10 v2025-beta: MCP04 Software Supply Chain Attacks & Dependency Tampering
+
+## Not determinable from this input
+
+- **SUP-01** (f78981d3e629) at `mcpServers.filesystem`: filesystem launches @modelcontextprotocol/server-filesystem without a pinned version; the bundled advisory snapshot cannot match a moving version
+- **PRIV-01** (32dc714c5fe3) at `servers`: no tool schemas supplied (pass --tools or use native format with tools[])
+- **PRIV-02** (81604674b371) at `servers`: no tool schemas supplied (pass --tools or use native format with tools[])
+- **ARG-01** (d6b4c4cc61ce) at `servers`: no tool schemas supplied (pass --tools or use native format with tools[])
+- **ARG-02** (2d0c40ae0cf9) at `servers`: no tool schemas supplied (pass --tools or use native format with tools[])
+- **ARG-03** (b5b0e7deaa23) at `servers`: no tool schemas supplied (pass --tools or use native format with tools[])
+- **LOG-01** (cf6aef4b3752) at `mcpServers.filesystem`: filesystem audit logging is server-side and not determinable from this input; supply native "auditLog" or review the server's logging manually
+- **LOG-01** (02df92e5f79c) at `mcpServers.filesystem-latest`: filesystem-latest audit logging is server-side and not determinable from this input; supply native "auditLog" or review the server's logging manually
+
+_Static analysis only — not a penetration test._

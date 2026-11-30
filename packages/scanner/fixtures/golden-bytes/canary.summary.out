@@ -1,0 +1,29 @@
+# mcp-audit summary
+
+Tool: mcp-audit 0.1.0 · Framework: OWASP MCP Top 10 v2025-beta
+
+Checks: 10 passed, 5 finding(s), 0 input-unassessable, 1 not determinable, 4 not applicable.
+
+## Findings
+
+- **[critical] SEC-02** (095dbe839f1f) at `servers[0].notes`
+  canary-srv has a secret-shaped value under key "notes" (value withheld [REDACTED:pattern]); rotate and vault it
+  Refs: OWASP MCP Top 10 v2025-beta: MCP01 Token Mismanagement & Secret Exposure
+- **[high] SEC-01** (69a4485c7660) at `servers[0].token`
+  canary-srv stores a live secret under key "token" (value withheld [REDACTED:token]); move it to a vault or environment reference
+  Refs: OWASP MCP Top 10 v2025-beta: MCP01 Token Mismanagement & Secret Exposure
+- **[high] SEC-01** (6e7a32908fdb) at `servers[0].private_key`
+  canary-srv stores a live secret under key "private_key" (value withheld [REDACTED:private_key]); move it to a vault or environment reference
+  Refs: OWASP MCP Top 10 v2025-beta: MCP01 Token Mismanagement & Secret Exposure
+- **[high] SEC-01** (98695c019b20) at `servers[0].api_key`
+  canary-srv stores a live secret under key "api_key" (value withheld [REDACTED:api_key]); move it to a vault or environment reference
+  Refs: OWASP MCP Top 10 v2025-beta: MCP01 Token Mismanagement & Secret Exposure
+- **[high] SEC-01** (cbc590790bd9) at `servers[0].webhook`
+  canary-srv stores a live secret under key "webhook" (value withheld [REDACTED:webhook]); move it to a vault or environment reference
+  Refs: OWASP MCP Top 10 v2025-beta: MCP01 Token Mismanagement & Secret Exposure
+
+## Not determinable from this input
+
+- **ARG-03** (d2d5c45bfc69) at `servers`: tool schemas are in the legacy params form; JSON-Schema strictness cannot be assessed from this input
+
+_Static analysis only — not a penetration test._

@@ -1,0 +1,39 @@
+# mcp-audit summary
+
+Tool: mcp-audit 0.1.0 · Framework: OWASP MCP Top 10 v2025-beta
+
+Checks: 6 passed, 7 finding(s), 0 input-unassessable, 5 not determinable, 0 not applicable.
+
+## Findings
+
+- **[critical] SEC-02** (4258b23f8b44) at `servers[0].notes`
+  payments-remote has a secret-shaped value under key "notes" (value withheld [REDACTED:pattern]); rotate and vault it
+  Refs: OWASP MCP Top 10 v2025-beta: MCP01 Token Mismanagement & Secret Exposure
+- **[critical] ARG-02** (b986a03f705a) at `servers[0].tools[1].description`
+  Tool "helper" on payments-remote matches poisoning signal "instruction-override"; treat tool text as untrusted input
+  Refs: OWASP MCP Top 10 v2025-beta: MCP03 Tool Poisoning, CVE-2025-54136
+- **[high] SEC-01** (362fbc904cd7) at `servers[0].api_key`
+  payments-remote stores a live secret under key "api_key" (value withheld [REDACTED:api_key]); move it to a vault or environment reference
+  Refs: OWASP MCP Top 10 v2025-beta: MCP01 Token Mismanagement & Secret Exposure
+- **[high] AUTH-02** (899d279ada3e) at `servers[0].url`
+  payments-remote listens on 0.0.0.0; bind 127.0.0.1 to shrink DNS-rebinding exposure
+  Refs: OWASP MCP Top 10 v2025-beta: MCP07 Insufficient Authentication & Authorization
+- **[high] AUTH-01** (a3bd54b1a457) at `servers[0].headers`
+  payments-remote is remote with no client-side credentials configured; if the server uses OAuth discovery at connect time, record that as reviewed
+  Refs: OWASP MCP Top 10 v2025-beta: MCP07 Insufficient Authentication & Authorization
+- **[high] PRIV-01** (f511c34701ae) at `servers[0].tools[0].requireApproval`
+  Tool "delete_all_records" on payments-remote is destructive (vendor annotation or name signal) with no approval gate in this config
+  Refs: OWASP MCP Top 10 v2025-beta: MCP02 Privilege Escalation via Scope Creep
+- **[medium] ARG-01** (fb7a0d0aab67) at `servers[0].tools[0].params`
+  Tool "delete_all_records" on payments-remote declares 10 parameters; shrink to ≤8 with server-side validation
+  Refs: OWASP MCP Top 10 v2025-beta: MCP05 Command Injection & Execution
+
+## Not determinable from this input
+
+- **INV-01** (51f96f96318c) at `servers[0].command`: payments-remote runs `` — a pinned version cannot be derived from a local command; declare a native version or switch to a pinned registry launch
+- **AUTH-03** (0b91578c898d) at `servers[0]`: payments-remote Origin validation is a server-side property and not determinable from this input; review the server's Origin/Host header policy (see CVE-2025-49596)
+- **PRIV-01** (b5eee5e8c855) at `servers[0]`: Approval prompting is a client-side policy setting; confirm payments-remote destructive tools (1) actually prompt before each call
+- **ARG-03** (d2d5c45bfc69) at `servers`: tool schemas are in the legacy params form; JSON-Schema strictness cannot be assessed from this input
+- **LOG-01** (3c271215b103) at `servers[0]`: payments-remote audit logging is server-side and not determinable from this input; supply native "auditLog" or review the server's logging manually
+
+_Static analysis only — not a penetration test._

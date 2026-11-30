@@ -1,0 +1,13 @@
+# mcp-audit summary
+
+Tool: mcp-audit 0.1.0 · Framework: OWASP MCP Top 10 v2025-beta
+
+Checks: 10 passed, 0 finding(s), 0 input-unassessable, 3 not determinable, 4 not applicable.
+
+## Not determinable from this input
+
+- **INV-01** (bd55880ef302) at `servers[0].command`: almost-clean runs `tidy-server` — a pinned version cannot be derived from a local command; declare a native version or switch to a pinned registry launch
+- **ARG-03** (d2d5c45bfc69) at `servers`: tool schemas are in the legacy params form; JSON-Schema strictness cannot be assessed from this input
+- **LOG-01** (49f6eeb2e3d9) at `servers[0]`: almost-clean audit logging is server-side and not determinable from this input; supply native "auditLog" or review the server's logging manually
+
+_Static analysis only — not a penetration test._

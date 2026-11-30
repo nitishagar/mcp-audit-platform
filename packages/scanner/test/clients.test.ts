@@ -231,15 +231,7 @@ describe("--tools CLI wiring (A3a red-team)", () => {
     const cfg = writeJson("cfg2.json", {
       mcpServers: { a: { command: "npx", args: ["p@1.0.0"] } },
     });
-    const exitSpy = vi.spyOn(process, "exit").mockImplementation((n) => {
-      throw new Error(`exit ${String(n)}`);
-    });
-    try {
-      expect(() => main(["scan", cfg, "--format", "json", "--tools"])).toThrow("exit 2");
-      expect(exitSpy).toHaveBeenCalledWith(2);
-    } finally {
-      exitSpy.mockRestore();
-    }
+    expect(main(["scan", cfg, "--format", "json", "--tools"])).toBe(2);
   });
 
   it("parseToolsFile: __proto__ key is an own property on a null-proto map, no pollution", () => {

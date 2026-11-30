@@ -1,0 +1,249 @@
+{
+  "tool": "mcp-audit",
+  "toolVersion": "0.1.0",
+  "framework": "OWASP MCP Top 10 v2025-beta",
+  "idScheme": "v1",
+  "schemaVersion": "2.0",
+  "checks": [
+    {
+      "checkId": "INV-01",
+      "status": "unassessable",
+      "scope": "coverage",
+      "findings": [
+        {
+          "id": "51f96f96318c",
+          "checkId": "INV-01",
+          "status": "unassessable",
+          "severity": "medium",
+          "pointer": "servers[0].command",
+          "detail": "payments-remote runs `` — a pinned version cannot be derived from a local command; declare a native version or switch to a pinned registry launch",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP04 Software Supply Chain Attacks & Dependency Tampering"
+          ],
+          "scope": "coverage"
+        }
+      ]
+    },
+    {
+      "checkId": "INV-02",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "SUP-01",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "AUTH-01",
+      "status": "fail",
+      "findings": [
+        {
+          "id": "a3bd54b1a457",
+          "checkId": "AUTH-01",
+          "status": "fail",
+          "severity": "high",
+          "pointer": "servers[0].headers",
+          "detail": "payments-remote is remote with no client-side credentials configured; if the server uses OAuth discovery at connect time, record that as reviewed",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP07 Insufficient Authentication & Authorization"
+          ]
+        }
+      ]
+    },
+    {
+      "checkId": "AUTH-02",
+      "status": "fail",
+      "findings": [
+        {
+          "id": "899d279ada3e",
+          "checkId": "AUTH-02",
+          "status": "fail",
+          "severity": "high",
+          "pointer": "servers[0].url",
+          "detail": "payments-remote listens on 0.0.0.0; bind 127.0.0.1 to shrink DNS-rebinding exposure",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP07 Insufficient Authentication & Authorization"
+          ]
+        }
+      ]
+    },
+    {
+      "checkId": "AUTH-03",
+      "status": "unassessable",
+      "scope": "coverage",
+      "findings": [
+        {
+          "id": "0b91578c898d",
+          "checkId": "AUTH-03",
+          "status": "unassessable",
+          "severity": "high",
+          "pointer": "servers[0]",
+          "detail": "payments-remote Origin validation is a server-side property and not determinable from this input; review the server's Origin/Host header policy (see CVE-2025-49596)",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP07 Insufficient Authentication & Authorization",
+            "CVE-2025-49596"
+          ],
+          "scope": "coverage"
+        }
+      ]
+    },
+    {
+      "checkId": "AUTH-04",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "PRIV-01",
+      "status": "fail",
+      "findings": [
+        {
+          "id": "b5eee5e8c855",
+          "checkId": "PRIV-01",
+          "status": "unassessable",
+          "severity": "high",
+          "pointer": "servers[0]",
+          "detail": "Approval prompting is a client-side policy setting; confirm payments-remote destructive tools (1) actually prompt before each call",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP02 Privilege Escalation via Scope Creep"
+          ],
+          "scope": "coverage"
+        },
+        {
+          "id": "f511c34701ae",
+          "checkId": "PRIV-01",
+          "status": "fail",
+          "severity": "high",
+          "pointer": "servers[0].tools[0].requireApproval",
+          "detail": "Tool \"delete_all_records\" on payments-remote is destructive (vendor annotation or name signal) with no approval gate in this config",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP02 Privilege Escalation via Scope Creep"
+          ]
+        }
+      ]
+    },
+    {
+      "checkId": "PRIV-02",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "PRIV-03",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "PRIV-04",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "ARG-01",
+      "status": "fail",
+      "findings": [
+        {
+          "id": "fb7a0d0aab67",
+          "checkId": "ARG-01",
+          "status": "fail",
+          "severity": "medium",
+          "pointer": "servers[0].tools[0].params",
+          "detail": "Tool \"delete_all_records\" on payments-remote declares 10 parameters; shrink to ≤8 with server-side validation",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP05 Command Injection & Execution"
+          ]
+        }
+      ]
+    },
+    {
+      "checkId": "ARG-02",
+      "status": "fail",
+      "findings": [
+        {
+          "id": "b986a03f705a",
+          "checkId": "ARG-02",
+          "status": "fail",
+          "severity": "critical",
+          "pointer": "servers[0].tools[1].description",
+          "detail": "Tool \"helper\" on payments-remote matches poisoning signal \"instruction-override\"; treat tool text as untrusted input",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP03 Tool Poisoning",
+            "CVE-2025-54136"
+          ]
+        }
+      ]
+    },
+    {
+      "checkId": "ARG-03",
+      "status": "unassessable",
+      "scope": "coverage",
+      "findings": [
+        {
+          "id": "d2d5c45bfc69",
+          "checkId": "ARG-03",
+          "status": "unassessable",
+          "severity": "low",
+          "pointer": "servers",
+          "detail": "tool schemas are in the legacy params form; JSON-Schema strictness cannot be assessed from this input",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP05 Command Injection & Execution"
+          ],
+          "scope": "coverage"
+        }
+      ]
+    },
+    {
+      "checkId": "SEC-01",
+      "status": "fail",
+      "findings": [
+        {
+          "id": "362fbc904cd7",
+          "checkId": "SEC-01",
+          "status": "fail",
+          "severity": "high",
+          "pointer": "servers[0].api_key",
+          "detail": "payments-remote stores a live secret under key \"api_key\" (value withheld [REDACTED:api_key]); move it to a vault or environment reference",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP01 Token Mismanagement & Secret Exposure"
+          ]
+        }
+      ]
+    },
+    {
+      "checkId": "SEC-02",
+      "status": "fail",
+      "findings": [
+        {
+          "id": "4258b23f8b44",
+          "checkId": "SEC-02",
+          "status": "fail",
+          "severity": "critical",
+          "pointer": "servers[0].notes",
+          "detail": "payments-remote has a secret-shaped value under key \"notes\" (value withheld [REDACTED:pattern]); rotate and vault it",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP01 Token Mismanagement & Secret Exposure"
+          ]
+        }
+      ]
+    },
+    {
+      "checkId": "LOG-01",
+      "status": "unassessable",
+      "scope": "coverage",
+      "findings": [
+        {
+          "id": "3c271215b103",
+          "checkId": "LOG-01",
+          "status": "unassessable",
+          "severity": "medium",
+          "pointer": "servers[0]",
+          "detail": "payments-remote audit logging is server-side and not determinable from this input; supply native \"auditLog\" or review the server's logging manually",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP08 Lack of Audit and Telemetry"
+          ],
+          "scope": "coverage"
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}

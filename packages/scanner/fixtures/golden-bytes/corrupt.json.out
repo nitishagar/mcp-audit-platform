@@ -1,0 +1,333 @@
+{
+  "tool": "mcp-audit",
+  "toolVersion": "0.1.0",
+  "framework": "OWASP MCP Top 10 v2025-beta",
+  "idScheme": "v1",
+  "schemaVersion": "2.0",
+  "checks": [
+    {
+      "checkId": "INV-01",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "2e235747e408",
+          "checkId": "INV-01",
+          "status": "unassessable",
+          "severity": "medium",
+          "pointer": "config",
+          "detail": "fixtures/corrupt.json is not valid JSON at position 101",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP04 Software Supply Chain Attacks & Dependency Tampering"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "INV-02",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "f13a9a563de2",
+          "checkId": "INV-02",
+          "status": "unassessable",
+          "severity": "medium",
+          "pointer": "config",
+          "detail": "fixtures/corrupt.json is not valid JSON at position 101",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP09 Shadow MCP Servers"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "SUP-01",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "2a4c6c4f5819",
+          "checkId": "SUP-01",
+          "status": "unassessable",
+          "severity": "medium",
+          "pointer": "config",
+          "detail": "fixtures/corrupt.json is not valid JSON at position 101",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP04 Software Supply Chain Attacks & Dependency Tampering"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "AUTH-01",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "b1a6e65b91d7",
+          "checkId": "AUTH-01",
+          "status": "unassessable",
+          "severity": "high",
+          "pointer": "config",
+          "detail": "fixtures/corrupt.json is not valid JSON at position 101",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP07 Insufficient Authentication & Authorization"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "AUTH-02",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "04b2f3d054e0",
+          "checkId": "AUTH-02",
+          "status": "unassessable",
+          "severity": "high",
+          "pointer": "config",
+          "detail": "fixtures/corrupt.json is not valid JSON at position 101",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP07 Insufficient Authentication & Authorization"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "AUTH-03",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "7a9a74a9e8b9",
+          "checkId": "AUTH-03",
+          "status": "unassessable",
+          "severity": "high",
+          "pointer": "config",
+          "detail": "fixtures/corrupt.json is not valid JSON at position 101",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP07 Insufficient Authentication & Authorization"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "AUTH-04",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "57c299875a24",
+          "checkId": "AUTH-04",
+          "status": "unassessable",
+          "severity": "high",
+          "pointer": "config",
+          "detail": "fixtures/corrupt.json is not valid JSON at position 101",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP07 Insufficient Authentication & Authorization"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "PRIV-01",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "503361eb800c",
+          "checkId": "PRIV-01",
+          "status": "unassessable",
+          "severity": "high",
+          "pointer": "config",
+          "detail": "fixtures/corrupt.json is not valid JSON at position 101",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP02 Privilege Escalation via Scope Creep"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "PRIV-02",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "c98e18d1b372",
+          "checkId": "PRIV-02",
+          "status": "unassessable",
+          "severity": "medium",
+          "pointer": "config",
+          "detail": "fixtures/corrupt.json is not valid JSON at position 101",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP02 Privilege Escalation via Scope Creep"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "PRIV-03",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "c11aa2ebba90",
+          "checkId": "PRIV-03",
+          "status": "unassessable",
+          "severity": "high",
+          "pointer": "config",
+          "detail": "fixtures/corrupt.json is not valid JSON at position 101",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP02 Privilege Escalation via Scope Creep"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "PRIV-04",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "bc0e26d721ba",
+          "checkId": "PRIV-04",
+          "status": "unassessable",
+          "severity": "critical",
+          "pointer": "config",
+          "detail": "fixtures/corrupt.json is not valid JSON at position 101",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP02 Privilege Escalation via Scope Creep"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "ARG-01",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "0a289623d5e7",
+          "checkId": "ARG-01",
+          "status": "unassessable",
+          "severity": "medium",
+          "pointer": "config",
+          "detail": "fixtures/corrupt.json is not valid JSON at position 101",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP05 Command Injection & Execution"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "ARG-02",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "81b9d86c1054",
+          "checkId": "ARG-02",
+          "status": "unassessable",
+          "severity": "critical",
+          "pointer": "config",
+          "detail": "fixtures/corrupt.json is not valid JSON at position 101",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP03 Tool Poisoning"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "ARG-03",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "f8249e2a430b",
+          "checkId": "ARG-03",
+          "status": "unassessable",
+          "severity": "low",
+          "pointer": "config",
+          "detail": "fixtures/corrupt.json is not valid JSON at position 101",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP05 Command Injection & Execution"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "SEC-01",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "cc8d4fd612fc",
+          "checkId": "SEC-01",
+          "status": "unassessable",
+          "severity": "high",
+          "pointer": "config",
+          "detail": "fixtures/corrupt.json is not valid JSON at position 101",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP01 Token Mismanagement & Secret Exposure"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "SEC-02",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "c47b2568b42f",
+          "checkId": "SEC-02",
+          "status": "unassessable",
+          "severity": "critical",
+          "pointer": "config",
+          "detail": "fixtures/corrupt.json is not valid JSON at position 101",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP01 Token Mismanagement & Secret Exposure"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "LOG-01",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "f4a683fbb1b8",
+          "checkId": "LOG-01",
+          "status": "unassessable",
+          "severity": "medium",
+          "pointer": "config",
+          "detail": "fixtures/corrupt.json is not valid JSON at position 101",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP08 Lack of Audit and Telemetry"
+          ],
+          "scope": "input"
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}

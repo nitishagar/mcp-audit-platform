@@ -1,0 +1,274 @@
+{
+  "tool": "mcp-audit",
+  "toolVersion": "0.1.0",
+  "framework": "OWASP MCP Top 10 v2025-beta",
+  "idScheme": "v1",
+  "schemaVersion": "2.0",
+  "checks": [
+    {
+      "checkId": "INV-01",
+      "status": "fail",
+      "findings": [
+        {
+          "id": "aa399d2c602e",
+          "checkId": "INV-01",
+          "status": "fail",
+          "severity": "medium",
+          "pointer": "mcpServers.filesystem.args[1]",
+          "detail": "filesystem launches `@modelcontextprotocol/server-filesystem` without an exact version pin; pin an exact version so the code can be audited against advisories",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP04 Software Supply Chain Attacks & Dependency Tampering"
+          ]
+        },
+        {
+          "id": "51ab17ae5be4",
+          "checkId": "INV-01",
+          "status": "fail",
+          "severity": "medium",
+          "pointer": "mcpServers.GitHub.args[1]",
+          "detail": "GitHub launches `@modelcontextprotocol/server-github` without an exact version pin; pin an exact version so the code can be audited against advisories",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP04 Software Supply Chain Attacks & Dependency Tampering"
+          ]
+        },
+        {
+          "id": "71a7148f7446",
+          "checkId": "INV-01",
+          "status": "fail",
+          "severity": "medium",
+          "pointer": "projects[\"/opt/svc\"].mcpServers.svc.args[1]",
+          "detail": "svc launches `svc-pkg` without an exact version pin; pin an exact version so the code can be audited against advisories",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP04 Software Supply Chain Attacks & Dependency Tampering"
+          ]
+        },
+        {
+          "id": "d4af29b1ea24",
+          "checkId": "INV-01",
+          "status": "fail",
+          "severity": "medium",
+          "pointer": "projects[\"/Users/a/web\"].mcpServers.web.args[1]",
+          "detail": "web launches `web-pkg` without an exact version pin; pin an exact version so the code can be audited against advisories",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP04 Software Supply Chain Attacks & Dependency Tampering"
+          ]
+        }
+      ]
+    },
+    {
+      "checkId": "INV-02",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "SUP-01",
+      "status": "unassessable",
+      "scope": "coverage",
+      "findings": [
+        {
+          "id": "f78981d3e629",
+          "checkId": "SUP-01",
+          "status": "unassessable",
+          "severity": "medium",
+          "pointer": "mcpServers.filesystem",
+          "detail": "filesystem launches @modelcontextprotocol/server-filesystem without a pinned version; the bundled advisory snapshot cannot match a moving version",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP04 Software Supply Chain Attacks & Dependency Tampering"
+          ],
+          "scope": "coverage"
+        }
+      ]
+    },
+    {
+      "checkId": "AUTH-01",
+      "status": "not_applicable",
+      "findings": []
+    },
+    {
+      "checkId": "AUTH-02",
+      "status": "not_applicable",
+      "findings": []
+    },
+    {
+      "checkId": "AUTH-03",
+      "status": "not_applicable",
+      "findings": []
+    },
+    {
+      "checkId": "AUTH-04",
+      "status": "not_applicable",
+      "findings": []
+    },
+    {
+      "checkId": "PRIV-01",
+      "status": "unassessable",
+      "scope": "coverage",
+      "findings": [
+        {
+          "id": "32dc714c5fe3",
+          "checkId": "PRIV-01",
+          "status": "unassessable",
+          "severity": "high",
+          "pointer": "servers",
+          "detail": "no tool schemas supplied (pass --tools or use native format with tools[])",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP02 Privilege Escalation via Scope Creep"
+          ],
+          "scope": "coverage"
+        }
+      ]
+    },
+    {
+      "checkId": "PRIV-02",
+      "status": "unassessable",
+      "scope": "coverage",
+      "findings": [
+        {
+          "id": "81604674b371",
+          "checkId": "PRIV-02",
+          "status": "unassessable",
+          "severity": "medium",
+          "pointer": "servers",
+          "detail": "no tool schemas supplied (pass --tools or use native format with tools[])",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP02 Privilege Escalation via Scope Creep"
+          ],
+          "scope": "coverage"
+        }
+      ]
+    },
+    {
+      "checkId": "PRIV-03",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "PRIV-04",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "ARG-01",
+      "status": "unassessable",
+      "scope": "coverage",
+      "findings": [
+        {
+          "id": "d6b4c4cc61ce",
+          "checkId": "ARG-01",
+          "status": "unassessable",
+          "severity": "medium",
+          "pointer": "servers",
+          "detail": "no tool schemas supplied (pass --tools or use native format with tools[])",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP05 Command Injection & Execution"
+          ],
+          "scope": "coverage"
+        }
+      ]
+    },
+    {
+      "checkId": "ARG-02",
+      "status": "unassessable",
+      "scope": "coverage",
+      "findings": [
+        {
+          "id": "2d0c40ae0cf9",
+          "checkId": "ARG-02",
+          "status": "unassessable",
+          "severity": "critical",
+          "pointer": "servers",
+          "detail": "no tool schemas supplied (pass --tools or use native format with tools[])",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP03 Tool Poisoning"
+          ],
+          "scope": "coverage"
+        }
+      ]
+    },
+    {
+      "checkId": "ARG-03",
+      "status": "unassessable",
+      "scope": "coverage",
+      "findings": [
+        {
+          "id": "b5b0e7deaa23",
+          "checkId": "ARG-03",
+          "status": "unassessable",
+          "severity": "low",
+          "pointer": "servers",
+          "detail": "no tool schemas supplied (pass --tools or use native format with tools[])",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP05 Command Injection & Execution"
+          ],
+          "scope": "coverage"
+        }
+      ]
+    },
+    {
+      "checkId": "SEC-01",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "SEC-02",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "LOG-01",
+      "status": "unassessable",
+      "scope": "coverage",
+      "findings": [
+        {
+          "id": "cf6aef4b3752",
+          "checkId": "LOG-01",
+          "status": "unassessable",
+          "severity": "medium",
+          "pointer": "mcpServers.filesystem",
+          "detail": "filesystem audit logging is server-side and not determinable from this input; supply native \"auditLog\" or review the server's logging manually",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP08 Lack of Audit and Telemetry"
+          ],
+          "scope": "coverage"
+        },
+        {
+          "id": "45ce7446f161",
+          "checkId": "LOG-01",
+          "status": "unassessable",
+          "severity": "medium",
+          "pointer": "mcpServers.GitHub",
+          "detail": "GitHub audit logging is server-side and not determinable from this input; supply native \"auditLog\" or review the server's logging manually",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP08 Lack of Audit and Telemetry"
+          ],
+          "scope": "coverage"
+        },
+        {
+          "id": "c8c700b02890",
+          "checkId": "LOG-01",
+          "status": "unassessable",
+          "severity": "medium",
+          "pointer": "projects[\"/opt/svc\"].mcpServers.svc",
+          "detail": "svc audit logging is server-side and not determinable from this input; supply native \"auditLog\" or review the server's logging manually",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP08 Lack of Audit and Telemetry"
+          ],
+          "scope": "coverage"
+        },
+        {
+          "id": "8f78a97bae3e",
+          "checkId": "LOG-01",
+          "status": "unassessable",
+          "severity": "medium",
+          "pointer": "projects[\"/Users/a/web\"].mcpServers.web",
+          "detail": "web audit logging is server-side and not determinable from this input; supply native \"auditLog\" or review the server's logging manually",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP08 Lack of Audit and Telemetry"
+          ],
+          "scope": "coverage"
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}

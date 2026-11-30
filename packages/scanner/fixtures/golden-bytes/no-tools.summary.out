@@ -1,0 +1,15 @@
+# mcp-audit summary
+
+Tool: mcp-audit 0.1.0 · Framework: OWASP MCP Top 10 v2025-beta
+
+Checks: 8 passed, 0 finding(s), 0 input-unassessable, 5 not determinable, 4 not applicable.
+
+## Not determinable from this input
+
+- **PRIV-01** (32dc714c5fe3) at `servers`: no tool schemas supplied (pass --tools or use native format with tools[])
+- **PRIV-02** (81604674b371) at `servers`: no tool schemas supplied (pass --tools or use native format with tools[])
+- **ARG-01** (d6b4c4cc61ce) at `servers`: no tool schemas supplied (pass --tools or use native format with tools[])
+- **ARG-02** (2d0c40ae0cf9) at `servers`: no tool schemas supplied (pass --tools or use native format with tools[])
+- **ARG-03** (b5b0e7deaa23) at `servers`: no tool schemas supplied (pass --tools or use native format with tools[])
+
+_Static analysis only — not a penetration test._

@@ -4,6 +4,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { main } from "../src/cli.js";
+import * as runner from "../src/runner.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixture = (name: string) => resolve(here, "../fixtures", name);
@@ -131,5 +132,32 @@ describe("CLI exit codes", () => {
     const parsed = JSON.parse(readFileSync(join(outDir, "audit.json"), "utf8"));
     expect(parsed.framework).toContain("OWASP MCP Top 10");
     expect(parsed.checks.length).toBeGreaterThan(0);
+  });
+
+  it("--fail-on rejects prototype keys and bad values (own-key lookup)", () => {
+    silence();
+    for (const v of ["toString", "constructor", "__proto__", "hasOwnProperty", "", "CRITICAL"]) {
+      expect(main(["scan", fixture("vulnerable.json"), "--fail-on", v]), v).toBe(2);
+    }
+  });
+
+  it("report x --format bogus → 2", () => {
+    silence();
+    expect(main(["report", fixture("vulnerable.json"), "--format", "bogus"])).toBe(2);
+  });
+
+  it("uncaught loader throw exits 2 with one redacted line, no stack", () => {
+    const errs: string[] = [];
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation((...a: unknown[]) => errs.push(String(a[0])));
+    vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    vi.spyOn(runner, "loadConfigAny").mockImplementation(() => {
+      throw new Error("boom ghp_abcdefghijklmnopqrstuvwxyz0123456789");
+    });
+    expect(main(["scan", fixture("clean.json")])).toBe(2);
+    expect(errs).toHaveLength(1);
+    expect(errs[0]?.startsWith("mcp-audit: ")).toBe(true);
+    expect(errs[0]).toContain("[REDACTED:pattern]");
+    expect(errs[0]).not.toContain("    at ");
   });
 });

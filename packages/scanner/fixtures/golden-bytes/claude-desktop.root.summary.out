@@ -1,0 +1,26 @@
+# mcp-audit summary
+
+Tool: mcp-audit 0.1.0 · Framework: OWASP MCP Top 10 v2025-beta
+
+Checks: 6 passed, 2 finding(s), 0 input-unassessable, 7 not determinable, 4 not applicable.
+
+## Findings
+
+- **[high] PRIV-03** (17687143c6e5) at `mcpServers.filesystem-root.args[2]`
+  filesystem-root grants `/` (a filesystem root); scope the allowed directories to the project
+  Refs: OWASP MCP Top 10 v2025-beta: MCP02 Privilege Escalation via Scope Creep
+- **[high] PRIV-03** (b5db068bcb5d) at `mcpServers.filesystem-home.args[2]`
+  filesystem-home grants `~` (a filesystem root); scope the allowed directories to the project
+  Refs: OWASP MCP Top 10 v2025-beta: MCP02 Privilege Escalation via Scope Creep
+
+## Not determinable from this input
+
+- **PRIV-01** (32dc714c5fe3) at `servers`: no tool schemas supplied (pass --tools or use native format with tools[])
+- **PRIV-02** (81604674b371) at `servers`: no tool schemas supplied (pass --tools or use native format with tools[])
+- **ARG-01** (d6b4c4cc61ce) at `servers`: no tool schemas supplied (pass --tools or use native format with tools[])
+- **ARG-02** (2d0c40ae0cf9) at `servers`: no tool schemas supplied (pass --tools or use native format with tools[])
+- **ARG-03** (b5b0e7deaa23) at `servers`: no tool schemas supplied (pass --tools or use native format with tools[])
+- **LOG-01** (29bef7335792) at `mcpServers.filesystem-home`: filesystem-home audit logging is server-side and not determinable from this input; supply native "auditLog" or review the server's logging manually
+- **LOG-01** (ebebea5f5e43) at `mcpServers.filesystem-root`: filesystem-root audit logging is server-side and not determinable from this input; supply native "auditLog" or review the server's logging manually
+
+_Static analysis only — not a penetration test._

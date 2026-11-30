@@ -128,14 +128,7 @@ describe("--discover CLI (A4)", () => {
 
   it("--discover rejects a config path", () => {
     silence();
-    const exitSpy = vi.spyOn(process, "exit").mockImplementation((n) => {
-      throw new Error(`exit ${String(n)}`);
-    });
-    try {
-      expect(() => main(["scan", "--discover", "some.json"])).toThrow("exit 2");
-    } finally {
-      exitSpy.mockRestore();
-    }
+    expect(main(["scan", "--discover", "some.json"])).toBe(2);
   });
 });
 

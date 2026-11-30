@@ -1,0 +1,137 @@
+{
+  "tool": "mcp-audit",
+  "toolVersion": "0.1.0",
+  "framework": "OWASP MCP Top 10 v2025-beta",
+  "idScheme": "v1",
+  "schemaVersion": "2.0",
+  "checks": [
+    {
+      "checkId": "INV-01",
+      "status": "unassessable",
+      "scope": "coverage",
+      "findings": [
+        {
+          "id": "bd55880ef302",
+          "checkId": "INV-01",
+          "status": "unassessable",
+          "severity": "medium",
+          "pointer": "servers[0].command",
+          "detail": "almost-clean runs `tidy-server` — a pinned version cannot be derived from a local command; declare a native version or switch to a pinned registry launch",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP04 Software Supply Chain Attacks & Dependency Tampering"
+          ],
+          "scope": "coverage"
+        }
+      ]
+    },
+    {
+      "checkId": "INV-02",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "SUP-01",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "AUTH-01",
+      "status": "not_applicable",
+      "findings": []
+    },
+    {
+      "checkId": "AUTH-02",
+      "status": "not_applicable",
+      "findings": []
+    },
+    {
+      "checkId": "AUTH-03",
+      "status": "not_applicable",
+      "findings": []
+    },
+    {
+      "checkId": "AUTH-04",
+      "status": "not_applicable",
+      "findings": []
+    },
+    {
+      "checkId": "PRIV-01",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "PRIV-02",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "PRIV-03",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "PRIV-04",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "ARG-01",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "ARG-02",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "ARG-03",
+      "status": "unassessable",
+      "scope": "coverage",
+      "findings": [
+        {
+          "id": "d2d5c45bfc69",
+          "checkId": "ARG-03",
+          "status": "unassessable",
+          "severity": "low",
+          "pointer": "servers",
+          "detail": "tool schemas are in the legacy params form; JSON-Schema strictness cannot be assessed from this input",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP05 Command Injection & Execution"
+          ],
+          "scope": "coverage"
+        }
+      ]
+    },
+    {
+      "checkId": "SEC-01",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "SEC-02",
+      "status": "pass",
+      "findings": []
+    },
+    {
+      "checkId": "LOG-01",
+      "status": "unassessable",
+      "scope": "coverage",
+      "findings": [
+        {
+          "id": "49f6eeb2e3d9",
+          "checkId": "LOG-01",
+          "status": "unassessable",
+          "severity": "medium",
+          "pointer": "servers[0]",
+          "detail": "almost-clean audit logging is server-side and not determinable from this input; supply native \"auditLog\" or review the server's logging manually",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP08 Lack of Audit and Telemetry"
+          ],
+          "scope": "coverage"
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}

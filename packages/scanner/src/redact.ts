@@ -19,14 +19,22 @@ export const KEY_DENYLIST = [
   "access_key",
 ] as const;
 
-/** Value-shape patterns for secrets stored under non-denylisted keys. */
+/**
+ * Value-shape patterns for secrets stored under non-denylisted keys.
+ * The token prefixes carry a left boundary (I1): a token must start after a
+ * non-alphanumeric, or after a %XX escape (the form tokens take in URL query
+ * strings and encoded header args). Mid-word substrings such as the `sk-` in
+ * `task-runner-tool` are ordinary text, not secrets. The slack-hook and PEM
+ * patterns are distinctive enough to need no boundary.
+ */
+const TOKEN_BOUNDARY = String.raw`(?:(?<![A-Za-z0-9])|(?<=%[0-9A-Fa-f]{2}))`;
 export const VALUE_PATTERNS: { name: string; re: RegExp }[] = [
-  { name: "pattern", re: /sk-[A-Za-z0-9-]{8,}/g },
-  { name: "pattern", re: /gh[pousr]_[A-Za-z0-9]{8,}/g },
-  { name: "pattern", re: /xox[baprs]-[A-Za-z0-9-]{8,}/g },
+  { name: "pattern", re: new RegExp(`${TOKEN_BOUNDARY}sk-[A-Za-z0-9-]{8,}`, "g") },
+  { name: "pattern", re: new RegExp(`${TOKEN_BOUNDARY}gh[pousr]_[A-Za-z0-9]{8,}`, "g") },
+  { name: "pattern", re: new RegExp(`${TOKEN_BOUNDARY}xox[baprs]-[A-Za-z0-9-]{8,}`, "g") },
   { name: "pattern", re: /https:\/\/hooks\.slack\.com\/\S+/g },
   { name: "pattern", re: /-----BEGIN [A-Z ]*PRIVATE KEY-----/g },
-  { name: "pattern", re: /AKIA[0-9A-Z]{16}/g },
+  { name: "pattern", re: new RegExp(`${TOKEN_BOUNDARY}AKIA[0-9A-Z]{16}`, "g") },
 ];
 
 const DENY = new Set<string>(KEY_DENYLIST.map((k) => k.toLowerCase()));

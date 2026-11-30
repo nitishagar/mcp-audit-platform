@@ -1,0 +1,27 @@
+# mcp-audit summary
+
+Tool: mcp-audit 0.1.0 · Framework: OWASP MCP Top 10 v2025-beta
+
+Checks: 0 passed, 0 finding(s), 17 input-unassessable, 0 not determinable, 0 not applicable.
+
+## Unassessable (input errors)
+
+- **INV-01** (2e235747e408) at `config`: fixtures/corrupt.json is not valid JSON at position 101
+- **INV-02** (f13a9a563de2) at `config`: fixtures/corrupt.json is not valid JSON at position 101
+- **SUP-01** (2a4c6c4f5819) at `config`: fixtures/corrupt.json is not valid JSON at position 101
+- **AUTH-01** (b1a6e65b91d7) at `config`: fixtures/corrupt.json is not valid JSON at position 101
+- **AUTH-02** (04b2f3d054e0) at `config`: fixtures/corrupt.json is not valid JSON at position 101
+- **AUTH-03** (7a9a74a9e8b9) at `config`: fixtures/corrupt.json is not valid JSON at position 101
+- **AUTH-04** (57c299875a24) at `config`: fixtures/corrupt.json is not valid JSON at position 101
+- **PRIV-01** (503361eb800c) at `config`: fixtures/corrupt.json is not valid JSON at position 101
+- **PRIV-02** (c98e18d1b372) at `config`: fixtures/corrupt.json is not valid JSON at position 101
+- **PRIV-03** (c11aa2ebba90) at `config`: fixtures/corrupt.json is not valid JSON at position 101
+- **PRIV-04** (bc0e26d721ba) at `config`: fixtures/corrupt.json is not valid JSON at position 101
+- **ARG-01** (0a289623d5e7) at `config`: fixtures/corrupt.json is not valid JSON at position 101
+- **ARG-02** (81b9d86c1054) at `config`: fixtures/corrupt.json is not valid JSON at position 101
+- **ARG-03** (f8249e2a430b) at `config`: fixtures/corrupt.json is not valid JSON at position 101
+- **SEC-01** (cc8d4fd612fc) at `config`: fixtures/corrupt.json is not valid JSON at position 101
+- **SEC-02** (c47b2568b42f) at `config`: fixtures/corrupt.json is not valid JSON at position 101
+- **LOG-01** (f4a683fbb1b8) at `config`: fixtures/corrupt.json is not valid JSON at position 101
+
+_Static analysis only — not a penetration test._

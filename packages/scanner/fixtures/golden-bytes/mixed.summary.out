@@ -1,0 +1,27 @@
+# mcp-audit summary
+
+Tool: mcp-audit 0.1.0 · Framework: OWASP MCP Top 10 v2025-beta
+
+Checks: 0 passed, 0 finding(s), 17 input-unassessable, 0 not determinable, 0 not applicable.
+
+## Unassessable (input errors)
+
+- **INV-01** (9bc86ed44df5) at `servers`: servers[1] declares none of command/url/serverUrl/type/transport; malformed server entry
+- **INV-02** (d38d02f3bd2b) at `servers`: servers[1] declares none of command/url/serverUrl/type/transport; malformed server entry
+- **SUP-01** (aa96ef6fc442) at `servers`: servers[1] declares none of command/url/serverUrl/type/transport; malformed server entry
+- **AUTH-01** (eb4c70da897f) at `servers`: servers[1] declares none of command/url/serverUrl/type/transport; malformed server entry
+- **AUTH-02** (2779d1c56bac) at `servers`: servers[1] declares none of command/url/serverUrl/type/transport; malformed server entry
+- **AUTH-03** (fdfb458db64d) at `servers`: servers[1] declares none of command/url/serverUrl/type/transport; malformed server entry
+- **AUTH-04** (d6d351b569e2) at `servers`: servers[1] declares none of command/url/serverUrl/type/transport; malformed server entry
+- **PRIV-01** (321ab266c918) at `servers`: servers[1] declares none of command/url/serverUrl/type/transport; malformed server entry
+- **PRIV-02** (e83e3713c892) at `servers`: servers[1] declares none of command/url/serverUrl/type/transport; malformed server entry
+- **PRIV-03** (55f044176021) at `servers`: servers[1] declares none of command/url/serverUrl/type/transport; malformed server entry
+- **PRIV-04** (d56920ebdad2) at `servers`: servers[1] declares none of command/url/serverUrl/type/transport; malformed server entry
+- **ARG-01** (9a48717e7ea3) at `servers`: servers[1] declares none of command/url/serverUrl/type/transport; malformed server entry
+- **ARG-02** (230219961328) at `servers`: servers[1] declares none of command/url/serverUrl/type/transport; malformed server entry
+- **ARG-03** (c150fab1116a) at `servers`: servers[1] declares none of command/url/serverUrl/type/transport; malformed server entry
+- **SEC-01** (98d9a04af825) at `servers`: servers[1] declares none of command/url/serverUrl/type/transport; malformed server entry
+- **SEC-02** (6ce44a8e5428) at `servers`: servers[1] declares none of command/url/serverUrl/type/transport; malformed server entry
+- **LOG-01** (d4c6246c40a1) at `servers`: servers[1] declares none of command/url/serverUrl/type/transport; malformed server entry
+
+_Static analysis only — not a penetration test._

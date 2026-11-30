@@ -3,6 +3,8 @@ import { ruleMeta } from "./rules.js";
 import { emitHtml } from "./emit-html.js";
 import type { AuditResult } from "./runner.js";
 import { SEVERITY_RANK } from "./schema.js";
+import { cmp } from "./core/order.js";
+import { redactString } from "./redact.js";
 
 export type Format = "json" | "sarif" | "summary" | "html";
 
@@ -55,10 +57,12 @@ export function emitSarif(result: AuditResult, sourcePath?: string): string {
       helpUri: "https://github.com/nitishagar/mcp-audit-platform#check-coverage-i8",
     };
   });
+  // I1: the URI lands in the artifact, so a secret-shaped path is redacted
+  // here (Phase 4 adds percent-encoding and per-file keys).
   const locations = (f: { pointer: string }) => [
     {
       physicalLocation: {
-        artifactLocation: { uri: sourcePath ?? f.pointer },
+        artifactLocation: { uri: redactString(sourcePath ?? f.pointer) },
         // Config files have no line-anchored region; a 1-line region is the
         // honest minimum code-scanning consumers require.
         region: { startLine: 1, startColumn: 1, endLine: 1, endColumn: 1 },
@@ -108,7 +112,7 @@ export function emitSarif(result: AuditResult, sourcePath?: string): string {
 /** Human-readable Markdown summary. */
 export function emitSummary(result: AuditResult): string {
   const fails = allFailFindings(result).sort(
-    (a, b) => SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity] || a.id.localeCompare(b.id),
+    (a, b) => SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity] || cmp(a.id, b.id),
   );
   const inputUnass = allUnassessable(result).filter((x) => x.scope === "input");
   const coverageUnass = allUnassessable(result).filter((x) => x.scope === "coverage");

@@ -14,13 +14,10 @@ describe("version single-source (B1, review item 1)", () => {
   it("--version prints the manifest version", () => {
     const logs: string[] = [];
     vi.spyOn(console, "log").mockImplementation((...a: unknown[]) => logs.push(String(a[0])));
-    const exitSpy = vi.spyOn(process, "exit").mockImplementation(((n: number) => {
-      throw new Error(`exit ${String(n)}`);
-    }) as never);
     try {
-      expect(() => main(["--version"])).toThrow("exit 0");
+      expect(main(["--version"])).toBe(0);
     } finally {
-      exitSpy.mockRestore();
+      vi.restoreAllMocks();
     }
     expect(logs.join("")).toContain(`mcp-audit ${pkg.version}`);
   });
@@ -43,15 +40,11 @@ describe("version single-source (B1, review item 1)", () => {
   it("--help carries the manifest version", () => {
     const logs: string[] = [];
     vi.spyOn(console, "log").mockImplementation((...a: unknown[]) => logs.push(String(a[0])));
-    const exitSpy = vi.spyOn(process, "exit").mockImplementation(((n: number) => {
-      throw new Error(`exit ${String(n)}`);
-    }) as never);
     try {
-      expect(() => main(["--help"])).toThrow("exit 0");
+      expect(main(["--help"])).toBe(0);
     } finally {
-      exitSpy.mockRestore();
+      vi.restoreAllMocks();
     }
     expect(logs.join("")).toContain(`mcp-audit ${pkg.version}`);
-    vi.restoreAllMocks();
   });
 });

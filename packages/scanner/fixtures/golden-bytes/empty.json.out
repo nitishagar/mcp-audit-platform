@@ -1,0 +1,333 @@
+{
+  "tool": "mcp-audit",
+  "toolVersion": "0.1.0",
+  "framework": "OWASP MCP Top 10 v2025-beta",
+  "idScheme": "v1",
+  "schemaVersion": "2.0",
+  "checks": [
+    {
+      "checkId": "INV-01",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "152b1502969a",
+          "checkId": "INV-01",
+          "status": "unassessable",
+          "severity": "medium",
+          "pointer": "config",
+          "detail": "fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP04 Software Supply Chain Attacks & Dependency Tampering"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "INV-02",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "302c4026cdfd",
+          "checkId": "INV-02",
+          "status": "unassessable",
+          "severity": "medium",
+          "pointer": "config",
+          "detail": "fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP09 Shadow MCP Servers"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "SUP-01",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "eac699a3fd64",
+          "checkId": "SUP-01",
+          "status": "unassessable",
+          "severity": "medium",
+          "pointer": "config",
+          "detail": "fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP04 Software Supply Chain Attacks & Dependency Tampering"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "AUTH-01",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "041f5461ff5f",
+          "checkId": "AUTH-01",
+          "status": "unassessable",
+          "severity": "high",
+          "pointer": "config",
+          "detail": "fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP07 Insufficient Authentication & Authorization"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "AUTH-02",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "b7ae7dd9883b",
+          "checkId": "AUTH-02",
+          "status": "unassessable",
+          "severity": "high",
+          "pointer": "config",
+          "detail": "fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP07 Insufficient Authentication & Authorization"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "AUTH-03",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "59bd767f6f96",
+          "checkId": "AUTH-03",
+          "status": "unassessable",
+          "severity": "high",
+          "pointer": "config",
+          "detail": "fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP07 Insufficient Authentication & Authorization"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "AUTH-04",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "a55f4f6293de",
+          "checkId": "AUTH-04",
+          "status": "unassessable",
+          "severity": "high",
+          "pointer": "config",
+          "detail": "fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP07 Insufficient Authentication & Authorization"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "PRIV-01",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "1cfcf65ea660",
+          "checkId": "PRIV-01",
+          "status": "unassessable",
+          "severity": "high",
+          "pointer": "config",
+          "detail": "fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP02 Privilege Escalation via Scope Creep"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "PRIV-02",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "548c55552115",
+          "checkId": "PRIV-02",
+          "status": "unassessable",
+          "severity": "medium",
+          "pointer": "config",
+          "detail": "fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP02 Privilege Escalation via Scope Creep"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "PRIV-03",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "943020e39621",
+          "checkId": "PRIV-03",
+          "status": "unassessable",
+          "severity": "high",
+          "pointer": "config",
+          "detail": "fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP02 Privilege Escalation via Scope Creep"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "PRIV-04",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "5ad2058af7c3",
+          "checkId": "PRIV-04",
+          "status": "unassessable",
+          "severity": "critical",
+          "pointer": "config",
+          "detail": "fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP02 Privilege Escalation via Scope Creep"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "ARG-01",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "8d6b0e36232a",
+          "checkId": "ARG-01",
+          "status": "unassessable",
+          "severity": "medium",
+          "pointer": "config",
+          "detail": "fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP05 Command Injection & Execution"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "ARG-02",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "fae0fffab2d0",
+          "checkId": "ARG-02",
+          "status": "unassessable",
+          "severity": "critical",
+          "pointer": "config",
+          "detail": "fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP03 Tool Poisoning"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "ARG-03",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "5aaf4bab38ae",
+          "checkId": "ARG-03",
+          "status": "unassessable",
+          "severity": "low",
+          "pointer": "config",
+          "detail": "fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP05 Command Injection & Execution"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "SEC-01",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "404079c58ed1",
+          "checkId": "SEC-01",
+          "status": "unassessable",
+          "severity": "high",
+          "pointer": "config",
+          "detail": "fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP01 Token Mismanagement & Secret Exposure"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "SEC-02",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "41c427886364",
+          "checkId": "SEC-02",
+          "status": "unassessable",
+          "severity": "critical",
+          "pointer": "config",
+          "detail": "fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP01 Token Mismanagement & Secret Exposure"
+          ],
+          "scope": "input"
+        }
+      ]
+    },
+    {
+      "checkId": "LOG-01",
+      "status": "unassessable",
+      "scope": "input",
+      "findings": [
+        {
+          "id": "470e74f02bdb",
+          "checkId": "LOG-01",
+          "status": "unassessable",
+          "severity": "medium",
+          "pointer": "config",
+          "detail": "fixtures/empty.json: unsupported shape: expected one of mcpServers{…} (Claude Desktop/Code, Cursor, Windsurf), servers{…} (VS Code), servers[…] (native), or a Claude Code ~/.claude.json (projects{…})",
+          "frameworkRefs": [
+            "OWASP MCP Top 10 v2025-beta: MCP08 Lack of Audit and Telemetry"
+          ],
+          "scope": "input"
+        }
+      ]
+    }
+  ],
+  "warnings": []
+}

@@ -18,6 +18,7 @@ export function discoveryRoots(): DiscoverRoots {
 import type { ClientFormat, NormalizedConfig, NormalizedServer } from "./types.js";
 import { normalizeFile } from "./index.js";
 import { redactString } from "../redact.js";
+import { cmp } from "../core/order.js";
 
 /**
  * A4 discovery (plan §4-A4): read-only scan of the well-known client config
@@ -69,7 +70,7 @@ export function wellKnownPaths(roots: DiscoverRoots = discoveryRoots()): Discove
     );
   }
   // Deterministic regardless of filesystem enumeration order (plan A4).
-  return paths.sort((a, b) => a.path.localeCompare(b.path));
+  return paths.sort((a, b) => cmp(a.path, b.path));
 }
 
 export interface DiscoverResult {
@@ -114,7 +115,13 @@ function readOne(
     }
     return {
       servers: config.servers,
-      source: { file: file.path, format: file.format, servers: config.servers.length },
+      // I1: the file lands in sources[] output, so a secret-shaped path is
+      // redacted here (Phase 3 replaces this with the source key).
+      source: {
+        file: redactString(file.path),
+        format: file.format,
+        servers: config.servers.length,
+      },
     };
   } catch {
     return { warning: redactString(`${file.path} has no assessable MCP entries; skipped`) };
@@ -146,9 +153,10 @@ export function discoverConfigs(
   // Canonical order: by source file, then pointer base (determinism, plan A4).
   servers.sort(
     (a, b) =>
-      ((a as { _sourceFile?: string })._sourceFile ?? "").localeCompare(
+      cmp(
+        (a as { _sourceFile?: string })._sourceFile ?? "",
         (b as { _sourceFile?: string })._sourceFile ?? "",
-      ) || a._pointerBase.localeCompare(b._pointerBase),
+      ) || cmp(a._pointerBase, b._pointerBase),
   );
   return { config: { servers }, sources, warnings };
 }
