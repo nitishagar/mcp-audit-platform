@@ -12,6 +12,17 @@ Static analysis only — not a penetration test. See each package README.
 - `packages/site` — static pi.dev-themed site (tiers, sample report, install,
   and a fully client-side [browser scanner](packages/site/src/scan.html) — nothing uploaded).
 
+## CLI
+
+```sh
+mcp-audit scan mcp.json --format summary
+mcp-audit scan a.json b.json --fail-on high
+mcp-audit scan --discover
+```
+
+One audit over every path, stable finding IDs, exit `0`/`1`/`2`. Full
+flags and exit codes: [scanner README](packages/scanner/README.md).
+
 ## Develop
 
 ```sh

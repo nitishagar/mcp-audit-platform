@@ -27,6 +27,12 @@ export interface AuditResult {
   warnings: string[];
   /** Present in --discover mode: every well-known file that contributed. */
   sources?: { file: string; format: string; servers: number }[];
+  /**
+   * Present in multi-path mode when a named file failed to load: one redacted
+   * reason per failed path. A non-empty list means exit 2, recomputable from
+   * the saved artifact (I15). Omitted when empty, so single-path bytes stay.
+   */
+  inputErrors?: string[];
 }
 
 export interface LoadError {
@@ -107,8 +113,12 @@ function hasToolsSomewhere(config: McpConfig): boolean {
   );
 }
 
-/** A1: rewrite `servers[i]` prefixes to the adapter-recorded original path. */
-function translatePointer(pointer: string, bases: string[] | undefined): string {
+/**
+ * A1: rewrite `servers[i]` prefixes to the adapter-recorded original path.
+ * Exported for the multi-source merge, which translates the cross-file
+ * INV-02 pass the same way (single source for the rewrite rule).
+ */
+export function translatePointer(pointer: string, bases: string[] | undefined): string {
   if (!bases) return pointer;
   const m = /^servers\[(\d+)\](.*)$/.exec(pointer);
   if (!m) return pointer;
@@ -156,7 +166,11 @@ function unassessableAll(
   };
 }
 
-function coverageUnassessable(check: { id: string }, reason: string): CheckResult {
+function coverageUnassessable(
+  check: { id: string },
+  reason: string,
+  pointerPrefix?: string,
+): CheckResult {
   const resolved = severityFor(check.id);
   return {
     checkId: check.id,
@@ -167,7 +181,7 @@ function coverageUnassessable(check: { id: string }, reason: string): CheckResul
         check.id,
         "unassessable",
         resolved.severity,
-        "servers",
+        pointerPrefix ? `${pointerPrefix}::servers` : "servers",
         redactString(reason),
         [`${FRAMEWORK}: ${resolved.category}`],
         resolved.unmapped,
@@ -188,18 +202,31 @@ function coverageUnassessable(check: { id: string }, reason: string): CheckResul
  * - a check whose `requires` includes "remote" with no remote server →
  *   "not_applicable" (distinct from pass, no findings, no exit effect).
  */
+export interface AuditOpts {
+  /**
+   * Multi-source key prefix (merge only): input-unassessable findings carry
+   * `<prefix>::…` pointers, and the malformed reason names the file, so one
+   * bad file cannot erase the others unattributed (I5). Single-path calls
+   * never pass it, so bytes are unchanged.
+   */
+  pointerPrefix?: string;
+}
+
 export function auditConfig(
   config: McpConfig,
   toolVersion: string,
   pointerBases?: string[],
   adapterWarnings?: string[],
+  opts?: AuditOpts,
 ): AuditResult {
+  const prefix = opts?.pointerPrefix;
   const malformed = firstMalformedServerIndex(config);
   if (malformed >= 0) {
+    const reason = `servers[${malformed}] declares none of command/url/serverUrl/type/transport; malformed server entry`;
     return unassessableAll(
       toolVersion,
-      `servers[${malformed}] declares none of command/url/serverUrl/type/transport; malformed server entry`,
-      "servers",
+      prefix ? `${prefix}::${reason}` : reason,
+      prefix ? `${prefix}::servers` : "servers",
       adapterWarnings ?? [],
     ).result;
   }
@@ -209,7 +236,7 @@ export function auditConfig(
     return unassessableAll(
       toolVersion,
       "no server entries found in the input",
-      "config",
+      prefix ? `${prefix}::config` : "config",
       adapterWarnings ?? [],
     ).result;
   }
@@ -222,6 +249,7 @@ export function auditConfig(
       return coverageUnassessable(
         check,
         "no tool schemas supplied (pass --tools or use native format with tools[])",
+        prefix,
       );
     }
     if (check.requires.includes("remote") && !remotePresent) {
@@ -233,22 +261,29 @@ export function auditConfig(
       if (raw.length > 0) {
         status = raw.some((r) => r.status === "fail") ? "fail" : "unassessable";
         const resolved = severityFor(check.id);
-        const findings = raw.map((r) =>
-          makeFinding(
+        const findings = raw.map((r) => {
+          // A1 red-team Medium 2: translate to the original-file location
+          // BEFORE redaction so attacker-named pointer bases are scrubbed.
+          const translated = translatePointer(r.pointer, pointerBases);
+          // Multi-source: every finding carries its file key, including rows
+          // with fixed pointers (e.g. ARG-03's bare "servers").
+          const pointed =
+            prefix && !translated.startsWith(`${prefix}::`)
+              ? `${prefix}::${translated}`
+              : translated;
+          return makeFinding(
             check.id,
             r.status,
             resolved.severity,
-            // A1 red-team Medium 2: translate to the original-file location
-            // BEFORE redaction so attacker-named pointer bases are scrubbed.
-            redactString(translatePointer(r.pointer, pointerBases)),
+            redactString(pointed),
             redactString(r.detail),
             [`${FRAMEWORK}: ${resolved.category}`, ...resolved.cveRefs, ...(r.refs ?? [])],
             resolved.unmapped,
             // Check-returned unassessable rows are coverage-scoped unless the
             // check declares otherwise (A2 sets per-row scope explicitly).
             r.status === "unassessable" ? (r.scope ?? "coverage") : undefined,
-          ),
-        );
+          );
+        });
         // Canonical order: sort by (checkId, pointer), locale-pinned (I14).
         findings.sort((a, b) => cmp(a.pointer, b.pointer));
         return {
@@ -274,7 +309,7 @@ export function auditConfig(
             check.id,
             "unassessable",
             resolved.severity,
-            "servers",
+            prefix ? `${prefix}::servers` : "servers",
             detail,
             [`${FRAMEWORK}: ${resolved.category}`],
             resolved.unmapped,

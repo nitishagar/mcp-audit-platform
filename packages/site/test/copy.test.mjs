@@ -73,6 +73,15 @@ describe("C3/C6 site content", () => {
     expect(docs).toContain("security-events: write");
   });
 
+  it("docs.html mentions no unknown flags (I6, option-table single source)", async () => {
+    const { OPTIONS, EXTERNAL_FLAG_ALLOWLIST } = await import("../../scanner/dist/options.js");
+    const known = new Set([...OPTIONS.map((o) => o.flag), ...EXTERNAL_FLAG_ALLOWLIST]);
+    const docs = readFileSync(resolve(distDir, "docs.html"), "utf8");
+    const tokens = docs.match(/--[a-z][a-z-]+/g) ?? [];
+    const unknown = [...new Set(tokens)].filter((t) => !known.has(t));
+    expect(unknown).toEqual([]);
+  });
+
   it("every numeric claim in the announce bar has a claims.json entry with a source", () => {
     const html = builtHtml();
     const announce = html.match(/class="announce"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? "";

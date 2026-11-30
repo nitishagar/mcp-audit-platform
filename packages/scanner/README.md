@@ -14,13 +14,54 @@ node dist/cli.js scan <config.json> --format all --out-dir ./audit-out --fail-on
 echo "exit=$?"
 ```
 
-Exit codes: `0` clean · `1` findings at/above `--fail-on` (default `critical`)
-· `2` unassessable input or write error (takes precedence over `1`).
+Exit codes:
+
+| Code | Meaning |
+|---|---|
+| `0` | clean (coverage gaps allowed; `--strict` turns them into `2`) |
+| `1` | a `fail` finding at or above `--fail-on` (default `critical`) |
+| `2` | input-unassessable (unreadable or malformed input, a check error), a usage error, or a write error; takes precedence over `1` |
 
 Single formats (`json`, `sarif`, `summary`, `html`) write to stdout; `all`
 writes `audit.json`, `audit.sarif`, `report.html`, `summary.md` into
 `--out-dir`. The HTML report is the print-ready pack (board summary,
 prioritized fix checklist, methodology appendix) — see `report`.
+
+### Scanning several files
+
+`mcp-audit scan a.json b.json` audits every path in one run. Every file's
+servers contribute findings, and each finding points at its own file
+(`<path>::<pointer>`). Cross-file shadowing (`INV-02`) is evaluated across
+the files. Argument order never matters: `scan a b` and `scan b a` agree.
+
+- A symlink is refused wherever it appears; a duplicate spelling of the
+  same file is scanned once with a warning.
+- An unreadable or malformed named file exits `2` without hiding the other
+  files' findings; its reason is recorded in `inputErrors` and on stderr.
+- `--client` applies to every file; `--tools` matches across every file.
+
+### Discovering client configs
+
+`mcp-audit scan --discover` audits every well-known client config in one
+run: `~/.claude.json`, project `.mcp.json`, global and project
+`.cursor/mcp.json`, workspace `.vscode/mcp.json`,
+`~/.codeium/windsurf/mcp_config.json`, and the Claude Desktop config on
+macOS/Windows. `MCP_AUDIT_DISCOVER_DIR` overrides both the home and the
+project root (tests, CI dry-runs).
+
+- No files found is "nothing to audit": `not_applicable` plus exit `0`.
+  Files present but unreadable warn (path only, never content) and exit `2`.
+- Valid files with zero MCP servers are "nothing to audit", not errors.
+- One physical file is audited once, however many roles reach it.
+- `--tools` with `--discover` warns and is ignored; `--client` with
+  `--discover` exits `2` (formats are detected per file).
+
+### Strict mode and size caps
+
+`--strict` exits `2` when a check is not determinable from the input
+(coverage gaps are otherwise reported with no exit effect).
+`--max-bytes` sets the per-file read cap (default 2097152); files over the
+cap, symlinks, and non-regular files are refused without reading them.
 
 ## Supported inputs (A1)
 
@@ -91,6 +132,20 @@ Re-render a saved audit.json (the Snapshot fulfilment path):
 mcp-audit report audit.json --format html > report.html
 ```
 
+`report` accepts `--format json|sarif|summary|html|all` (`all` is an `html`
+alias here) and `--max-bytes`; other scan flags are rejected. It exits `0`
+on a valid audit file and `2` on anything else — a hostile or malformed
+file never crashes the renderer or smuggles keys into the output.
+
+## Troubleshooting
+
+- An unexpected failure exits `2` with one redacted line and no stack.
+  `MCP_AUDIT_DEBUG=1` additionally prints the redacted stack for maintainers.
+- `cannot read …`: the path is missing or unreadable; with several paths,
+  the other files are still audited (see `inputErrors`).
+- `… is a symlink; refusing to scan`: pass the file itself, not a link.
+- `… is N bytes (cap M); raise --max-bytes to scan it`: raise `--max-bytes`.
+
 ## Publish (maintainers)
 
 ```sh
@@ -120,11 +175,12 @@ carries the bin. Do not skip the build step before publishing.
 
 Remote servers add `url`, `auth: { "type": "oauth" }`, `originValidation: true`.
 
-## Check coverage (I8)
+## Check coverage
 
 | Check | Consensus category | Severity |
 |---|---|---|
 | INV-01 pinned version (derived from the launch command) | MCP04 Software Supply Chain Attacks & Dependency Tampering | medium |
+| INV-02 one definition per server name (shadowing) | MCP09 Shadow MCP Servers | medium |
 | SUP-01 bundled-advisory match (offline OSV snapshot) | MCP04 Software Supply Chain Attacks & Dependency Tampering | medium |
 | AUTH-01 remote server carries client-side credentials | MCP07 Insufficient Authentication & Authorization | high |
 | AUTH-02 localhost-only bind | MCP07 Insufficient Authentication & Authorization | high |
@@ -144,5 +200,5 @@ Remote servers add `url`, `auth: { "type": "oauth" }`, `originValidation: true`.
 Severity mapping: `src/severity-map.ts`, pinned to OWASP MCP Top 10 v2025-beta.
 
 Official categories not covered by static config analysis in v1: MCP06 Intent
-Flow Subversion, MCP09 Shadow MCP Servers, MCP10 Context Injection &
-Over-Sharing — these concern runtime context/intent behavior.
+Flow Subversion, MCP10 Context Injection & Over-Sharing — these concern
+runtime context/intent behavior.

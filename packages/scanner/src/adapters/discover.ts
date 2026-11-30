@@ -20,6 +20,8 @@ import { normalizeFile } from "./index.js";
 import { redactString } from "../redact.js";
 import { cmp } from "../core/order.js";
 import { readJsonFile } from "../core/read-json.js";
+import { sourceKey, sourceRootsFrom } from "../core/source-key.js";
+import type { MergeFile } from "../merge.js";
 
 /**
  * A4 discovery (plan §4-A4): read-only scan of the well-known client config
@@ -78,17 +80,23 @@ export interface DiscoverResult {
   config: NormalizedConfig;
   sources: { file: string; format: ClientFormat; servers: number }[];
   warnings: string[];
+  /** Per-file audits for the merge (I5); empty files contribute sources only. */
+  files: MergeFile[];
+  /** File-level read warnings (unreadable, symlink, malformed). */
+  readWarnings: string[];
 }
 
 /** Read one file's config through the guarded reader (I3, same as explicit paths). */
 function readOne(
   file: DiscoveredFile,
   maxBytes: number,
+  key: string,
 ):
   | {
       servers: NormalizedServer[];
       source: { file: string; format: ClientFormat; servers: number };
       warnings: string[];
+      empty: boolean;
     }
   | { warning: string }
   | null {
@@ -101,22 +109,18 @@ function readOne(
   }
   try {
     const { config, warnings, empty } = normalizeFile(loaded.parsed, file.format);
-    // I1: the file lands in sources[] output, so a secret-shaped path is
-    // redacted here (Phase 3 replaces this with the source key).
-    const source = {
-      file: redactString(file.path),
-      format: file.format,
-      servers: config.servers.length,
-    };
+    // sources[].file is the canonical source key (I10): stable across
+    // machines and path spellings, and always redacted (I1).
+    const source = { file: key, format: file.format, servers: config.servers.length };
     if (empty) {
       // A valid zero-server file is zero-found: a sources entry with no
       // warning, so "nothing to audit" stays exit 0 (I3).
-      return { servers: [], source: { ...source, servers: 0 }, warnings: [] };
+      return { servers: [], source: { ...source, servers: 0 }, warnings: [], empty: true };
     }
     for (const s of config.servers) {
       (s as { _sourceFile?: string })._sourceFile = file.path;
     }
-    return { servers: config.servers, source, warnings };
+    return { servers: config.servers, source, warnings, empty: false };
   } catch {
     return { warning: redactString(`${file.path} has no assessable MCP entries; skipped`) };
   }
@@ -131,32 +135,45 @@ export function discoverConfigs(
   maxBytes: number,
   roots: DiscoverRoots = discoveryRoots(),
 ): DiscoverResult {
+  const keyRoots = sourceRootsFrom(roots.root, roots.home);
   const servers: NormalizedServer[] = [];
   const sources: { file: string; format: ClientFormat; servers: number }[] = [];
   const warnings: string[] = [];
+  const files: MergeFile[] = [];
+  const readWarnings: string[] = [];
   // One physical file is audited once, however many roles reach it (cwd =
   // home resolves two roles to the same file). First match in well-known
-  // order wins; Phase 3 keeps the role label too.
+  // order wins.
   const seen = new Set<string>();
   for (const file of wellKnownPaths(roots)) {
-    let key: string;
+    let seenKey: string;
     try {
-      key = realpathSync(file.path);
+      seenKey = realpathSync(file.path);
     } catch {
-      key = resolve(file.path);
+      seenKey = resolve(file.path);
     }
-    if (seen.has(key)) continue;
-    seen.add(key);
-    const r = readOne(file, maxBytes);
+    if (seen.has(seenKey)) continue;
+    seen.add(seenKey);
+    const key = sourceKey(file.path, keyRoots);
+    const r = readOne(file, maxBytes, key);
     if (r === null) continue;
     if ("warning" in r) {
       warnings.push(r.warning);
+      readWarnings.push(r.warning);
       continue;
     }
     servers.push(...r.servers);
     sources.push(r.source);
     // Adapter warnings travel with the file that produced them (I3).
     for (const w of r.warnings) warnings.push(`${redactString(file.path)}: ${w}`);
+    if (!r.empty) {
+      files.push({
+        key,
+        config: { servers: r.servers },
+        pointerBases: r.servers.map((s) => s._pointerBase),
+        adapterWarnings: r.warnings.map((w) => `${key}: ${w}`),
+      });
+    }
   }
   // Canonical order: by source file, then pointer base (determinism, plan A4).
   servers.sort(
@@ -166,5 +183,7 @@ export function discoverConfigs(
         (b as { _sourceFile?: string })._sourceFile ?? "",
       ) || cmp(a._pointerBase, b._pointerBase),
   );
-  return { config: { servers }, sources, warnings };
+  // Sources follow the canonical key order, independent of machine paths (I14).
+  sources.sort((a, b) => cmp(a.file, b.file));
+  return { config: { servers }, sources, warnings, files, readWarnings };
 }

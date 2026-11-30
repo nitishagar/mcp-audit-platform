@@ -28,6 +28,24 @@ SemVer. Release tags live on GitHub Releases (see `.github/workflows/release.yml
   without schemas are coverage-unassessable, never pass).
 - Scanner package prepared for npm publish as `mcp-audit-scanner`.
 - SARIF: region, partialFingerprints, file-path artifactLocation, note level.
+- `scan` accepts several config paths in one run; `--discover` pointers and
+  `sources[].file` use stable source keys instead of absolute paths, so
+  finding IDs survive checkout moves and path spellings.
+- `--help` is generated from a single option table; every flag is validated
+  per subcommand (`report --tools`, `--client` with `--discover`, and
+  unknown flags exit 2).
+- Secret-shape matching (redaction and SEC-02) no longer flags mid-word
+  substrings such as the `sk-` in `task-runner-tool`; tokens after
+  separators or percent-escapes still match.
+
+### Fixed
+- The installed `mcp-audit` bin (symlink, npx, global) now runs instead of
+  exiting 0 with no output.
+- Piped stdout is delivered complete (previously truncated at 128 KiB);
+  a closed reader keeps the run's exit code with no stack trace.
+- `--fail-on` accepts only the four severities (prototype keys exited 0).
+- Secret-shaped paths no longer leak through `--discover` output, SARIF
+  artifact URIs, stderr, or `report` re-renders.
 
 ### Security
 - MIT LICENSE added; redaction hardened across adapters, HTML report, and

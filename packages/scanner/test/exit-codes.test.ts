@@ -141,9 +141,75 @@ describe("CLI exit codes", () => {
     }
   });
 
-  it("report x --format bogus → 2", () => {
+  it("mode flags: report x --format bogus → 2", () => {
     silence();
     expect(main(["report", fixture("vulnerable.json"), "--format", "bogus"])).toBe(2);
+  });
+
+  it("scan audits every positional", () => {
+    const chunks: string[] = [];
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(process.stdout, "write").mockImplementation(((c: unknown) => {
+      chunks.push(String(c));
+      return true;
+    }) as never);
+    const code = main([
+      "scan",
+      fixture("clean.json"),
+      fixture("vulnerable.json"),
+      "--format",
+      "json",
+    ]);
+    expect(code).toBe(1);
+    const parsed = JSON.parse(chunks.join("")) as { sources?: { file: string }[] };
+    expect(parsed.sources?.map((s) => s.file).join("\n")).toContain("clean.json");
+    expect(parsed.sources?.map((s) => s.file).join("\n")).toContain("vulnerable.json");
+  });
+
+  it("mode flags: report rejects --tools", () => {
+    silence();
+    expect(main(["report", fixture("clean.json"), "--tools", "t"])).toBe(2);
+  });
+
+  it("mode flags: scan --discover rejects --client", () => {
+    silence();
+    expect(main(["scan", "--discover", "--client", "cursor"])).toBe(2);
+  });
+
+  it("mode flags: scan --discover with --tools warns and exits per findings", () => {
+    const dir = mkdtempSync(join(tmpdir(), "mode-tools-"));
+    mkdirSync(join(dir, ".cursor"), { recursive: true });
+    writeFileSync(
+      join(dir, ".cursor", "mcp.json"),
+      JSON.stringify({ mcpServers: { fs: { command: "npx", args: ["-y", "pkg@1.0.0"] } } }),
+    );
+    process.env["MCP_AUDIT_DISCOVER_DIR"] = dir;
+    const chunks: string[] = [];
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(process.stdout, "write").mockImplementation(((c: unknown) => {
+      chunks.push(String(c));
+      return true;
+    }) as never);
+    try {
+      const code = main(["scan", "--discover", "--tools", "t", "--format", "json"]);
+      expect(code).toBe(0);
+      const parsed = JSON.parse(chunks.join("")) as { warnings: string[] };
+      expect(parsed.warnings.join("\n")).toContain("--tools is ignored with --discover");
+    } finally {
+      delete process.env["MCP_AUDIT_DISCOVER_DIR"];
+    }
+  });
+
+  it("mode flags: an unknown flag exits 2", () => {
+    silence();
+    expect(main(["scan", fixture("clean.json"), "--bogus"])).toBe(2);
+  });
+
+  it("mode flags: -h exits 0", () => {
+    silence();
+    expect(main(["-h"])).toBe(0);
   });
 
   it("uncaught loader throw exits 2 with one redacted line, no stack", () => {

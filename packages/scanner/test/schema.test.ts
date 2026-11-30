@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { main } from "../src/cli.js";
 import { emitJson } from "../src/emit.js";
 import { auditConfig, gateFailureResult, loadConfig } from "../src/runner.js";
 
@@ -65,5 +66,26 @@ describe("audit.schema.json (A0)", () => {
     if (!first) throw new Error("gate result has no checks");
     delete first.scope;
     expect(validator(mutated)).toBe(false);
+  });
+
+  it("a multi-path result carrying sources and inputErrors validates", () => {
+    const chunks: string[] = [];
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const writeSpy = vi.spyOn(process.stdout, "write").mockImplementation(((c: unknown) => {
+      chunks.push(String(c));
+      return true;
+    }) as never);
+    try {
+      const code = main(["scan", fixture("clean.json"), "missing.json", "--format", "json"]);
+      expect(code).toBe(2);
+    } finally {
+      logSpy.mockRestore();
+      errSpy.mockRestore();
+      writeSpy.mockRestore();
+    }
+    const json = chunks.join("");
+    expect(JSON.parse(json).inputErrors.length).toBeGreaterThan(0);
+    validate("multi-path", json);
   });
 });
