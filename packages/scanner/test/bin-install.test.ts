@@ -93,6 +93,59 @@ describe("installed bin (I12) + stdout completeness (I2)", () => {
     expect(r.stdout).toBe(`mcp-audit ${pkg.version}\n`);
   }, 60_000);
 
+  it("package import exposes the API without side effects", () => {
+    const r = spawnSync(
+      "node",
+      [
+        "--input-type=module",
+        "-e",
+        'import * as m from "mcp-audit-scanner"; console.log(Object.keys(m).sort().join(","))',
+      ],
+      { cwd: projDir, encoding: "utf8" },
+    );
+    expect(r.status).toBe(0);
+    expect(r.stdout).toBe(
+      "CHECK_IDS,RULES,applySuppressions,emitHtml,emitJson,emitSarif,emitSummary,exitCodeFor,parseSuppressions,scanFile,scanText\n",
+    );
+    expect(r.stderr).toBe("");
+  }, 60_000);
+
+  it("a TypeScript consumer resolves the package types", () => {
+    const consumer = mkdtempSync(join(projDir, "consumer-"));
+    writeFileSync(
+      join(consumer, "c.ts"),
+      'import { scanFile, type AuditResult } from "mcp-audit-scanner";\n' +
+        'const out = scanFile("mcp.json");\n' +
+        "const result: AuditResult = out.result;\n" +
+        "console.log(result.tool, out.exitCode);\n",
+    );
+    writeFileSync(
+      join(consumer, "tsconfig.json"),
+      JSON.stringify({
+        compilerOptions: {
+          module: "NodeNext",
+          moduleResolution: "NodeNext",
+          strict: true,
+          noEmit: true,
+        },
+        files: ["c.ts"],
+      }),
+    );
+    const tsc = resolve(pkgDir, "..", "..", "node_modules", ".bin", "tsc");
+    const r = spawnSync(tsc, ["--noEmit", "-p", join(consumer, "tsconfig.json")], {
+      encoding: "utf8",
+    });
+    expect(`${r.stdout}${r.stderr}`, `tsc exit ${r.status}`).toBe("");
+    expect(r.status).toBe(0);
+  }, 60_000);
+
+  it("the scanner keeps zero runtime dependencies", () => {
+    const manifest = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8")) as {
+      dependencies?: unknown;
+    };
+    expect(manifest.dependencies).toEqual({});
+  });
+
   it("stdout: a ~3 MB result piped through cat arrives complete", () => {
     const big = join(mkdtempSync(join(tmpdir(), "bin-big-")), "big.json");
     const servers = Array.from({ length: 3000 }, (_, i) => ({

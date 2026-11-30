@@ -99,6 +99,24 @@ cd mcp-audit-platform && pnpm install && pnpm build
 node packages/scanner/dist/cli.js scan /path/to/your/mcp.json
 ```
 
+## Library use
+
+```js
+import { scanFile } from "mcp-audit-scanner";
+
+const { result, exitCode } = scanFile("mcp.json");
+// result: the audit (same checks, pointers and finding IDs as the CLI)
+// exitCode: the CLI exit code for the default threshold
+```
+
+`scanText(text, opts)` audits a config string; `scanFile(path, opts)`
+reads through the same guarded reader as the CLI. Options: `client`,
+`tools` (parsed tools-file JSON), `suppressions` (parsed suppression-file
+JSON), `asOf`, `failOn`, `strict`. The package also exports the emitters
+(`emitJson`, `emitSarif`, `emitSummary`, `emitHtml`), `CHECK_IDS`, `RULES`,
+`parseSuppressions`, `applySuppressions`, `exitCodeFor`, and the result
+types. Importing the package has no side effects and never touches the CLI.
+
 ## Use in CI (GitHub Action)
 
 Once the npm package is published, wire the scanner into CI:
