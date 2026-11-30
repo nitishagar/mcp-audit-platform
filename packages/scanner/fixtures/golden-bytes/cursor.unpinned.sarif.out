@@ -7,6 +7,7 @@
         "driver": {
           "name": "mcp-audit",
           "version": "0.1.0",
+          "informationUri": "https://github.com/nitishagar/mcp-audit-platform/blob/main/packages/scanner/README.md",
           "rules": [
             {
               "id": "INV-01",
@@ -20,7 +21,7 @@
               "help": {
                 "text": "Fix: Pin the exact version in the launch (pkg@1.2.3, ==1.2.3 for uvx/pipx, or a digest/exact tag for docker) and record upgrade reviews."
               },
-              "helpUri": "https://github.com/nitishagar/mcp-audit-platform#check-coverage-i8"
+              "helpUri": "https://github.com/nitishagar/mcp-audit-platform/blob/main/packages/scanner/docs/rules.md#inv-01"
             },
             {
               "id": "INV-02",
@@ -34,7 +35,7 @@
               "help": {
                 "text": "Fix: Keep a single source of truth per server name; remove or rename the drifted duplicate and diff the definitions intentionally."
               },
-              "helpUri": "https://github.com/nitishagar/mcp-audit-platform#check-coverage-i8"
+              "helpUri": "https://github.com/nitishagar/mcp-audit-platform/blob/main/packages/scanner/docs/rules.md#inv-02"
             },
             {
               "id": "SUP-01",
@@ -48,7 +49,7 @@
               "help": {
                 "text": "Fix: Upgrade to the first fixed version named by the advisory and re-scan; check the advisory source link for details."
               },
-              "helpUri": "https://github.com/nitishagar/mcp-audit-platform#check-coverage-i8"
+              "helpUri": "https://github.com/nitishagar/mcp-audit-platform/blob/main/packages/scanner/docs/rules.md#sup-01"
             },
             {
               "id": "AUTH-01",
@@ -62,7 +63,7 @@
               "help": {
                 "text": "Fix: Configure an Authorization header or the client's OAuth flow for every remote server; if the server uses OAuth discovery, record that decision as reviewed."
               },
-              "helpUri": "https://github.com/nitishagar/mcp-audit-platform#check-coverage-i8"
+              "helpUri": "https://github.com/nitishagar/mcp-audit-platform/blob/main/packages/scanner/docs/rules.md#auth-01"
             },
             {
               "id": "AUTH-02",
@@ -76,7 +77,7 @@
               "help": {
                 "text": "Fix: Bind to 127.0.0.1 and keep the port local."
               },
-              "helpUri": "https://github.com/nitishagar/mcp-audit-platform#check-coverage-i8"
+              "helpUri": "https://github.com/nitishagar/mcp-audit-platform/blob/main/packages/scanner/docs/rules.md#auth-02"
             },
             {
               "id": "AUTH-03",
@@ -90,7 +91,7 @@
               "help": {
                 "text": "Fix: Enable the server's Origin/Host allow-list; if you run a server with documented server-side confinement, verify it during setup."
               },
-              "helpUri": "https://github.com/nitishagar/mcp-audit-platform#check-coverage-i8"
+              "helpUri": "https://github.com/nitishagar/mcp-audit-platform/blob/main/packages/scanner/docs/rules.md#auth-03"
             },
             {
               "id": "AUTH-04",
@@ -104,7 +105,7 @@
               "help": {
                 "text": "Fix: Switch the server URL to https://; keep plain http for loopback dev only."
               },
-              "helpUri": "https://github.com/nitishagar/mcp-audit-platform#check-coverage-i8"
+              "helpUri": "https://github.com/nitishagar/mcp-audit-platform/blob/main/packages/scanner/docs/rules.md#auth-04"
             },
             {
               "id": "PRIV-01",
@@ -118,7 +119,7 @@
               "help": {
                 "text": "Fix: Enable your client's approval prompting for destructive tools and review the tool list after every server update."
               },
-              "helpUri": "https://github.com/nitishagar/mcp-audit-platform#check-coverage-i8"
+              "helpUri": "https://github.com/nitishagar/mcp-audit-platform/blob/main/packages/scanner/docs/rules.md#priv-01"
             },
             {
               "id": "PRIV-02",
@@ -132,7 +133,7 @@
               "help": {
                 "text": "Fix: Enable only the tools the task needs; drop catch-all servers."
               },
-              "helpUri": "https://github.com/nitishagar/mcp-audit-platform#check-coverage-i8"
+              "helpUri": "https://github.com/nitishagar/mcp-audit-platform/blob/main/packages/scanner/docs/rules.md#priv-02"
             },
             {
               "id": "PRIV-03",
@@ -146,7 +147,7 @@
               "help": {
                 "text": "Fix: Pass the narrowest project directories as allowed-directory args and keep scratch work in a temp sandbox."
               },
-              "helpUri": "https://github.com/nitishagar/mcp-audit-platform#check-coverage-i8"
+              "helpUri": "https://github.com/nitishagar/mcp-audit-platform/blob/main/packages/scanner/docs/rules.md#priv-03"
             },
             {
               "id": "PRIV-04",
@@ -160,7 +161,7 @@
               "help": {
                 "text": "Fix: Drop the escape; mount only the project directory read-only where possible."
               },
-              "helpUri": "https://github.com/nitishagar/mcp-audit-platform#check-coverage-i8"
+              "helpUri": "https://github.com/nitishagar/mcp-audit-platform/blob/main/packages/scanner/docs/rules.md#priv-04"
             },
             {
               "id": "ARG-01",
@@ -174,7 +175,7 @@
               "help": {
                 "text": "Fix: Split tools with more than 8 parameters or accept an object parameter with a schema."
               },
-              "helpUri": "https://github.com/nitishagar/mcp-audit-platform#check-coverage-i8"
+              "helpUri": "https://github.com/nitishagar/mcp-audit-platform/blob/main/packages/scanner/docs/rules.md#arg-01"
             },
             {
               "id": "ARG-02",
@@ -188,7 +189,7 @@
               "help": {
                 "text": "Fix: Treat tool text as data: remove injection phrasing from the server, and prefer vendors that document their tool text."
               },
-              "helpUri": "https://github.com/nitishagar/mcp-audit-platform#check-coverage-i8"
+              "helpUri": "https://github.com/nitishagar/mcp-audit-platform/blob/main/packages/scanner/docs/rules.md#arg-02"
             },
             {
               "id": "ARG-03",
@@ -202,7 +203,7 @@
               "help": {
                 "text": "Fix: Set additionalProperties:false and add pattern/maxLength/enum to path-like parameters; verify server-side confinement separately (PRIV-03)."
               },
-              "helpUri": "https://github.com/nitishagar/mcp-audit-platform#check-coverage-i8"
+              "helpUri": "https://github.com/nitishagar/mcp-audit-platform/blob/main/packages/scanner/docs/rules.md#arg-03"
             },
             {
               "id": "SEC-01",
@@ -216,7 +217,7 @@
               "help": {
                 "text": "Fix: Move secrets to a vault or the OS keychain and reference them by variable."
               },
-              "helpUri": "https://github.com/nitishagar/mcp-audit-platform#check-coverage-i8"
+              "helpUri": "https://github.com/nitishagar/mcp-audit-platform/blob/main/packages/scanner/docs/rules.md#sec-01"
             },
             {
               "id": "SEC-02",
@@ -230,7 +231,7 @@
               "help": {
                 "text": "Fix: Rotate the exposed value and move it to a secret store; keep only references in configs."
               },
-              "helpUri": "https://github.com/nitishagar/mcp-audit-platform#check-coverage-i8"
+              "helpUri": "https://github.com/nitishagar/mcp-audit-platform/blob/main/packages/scanner/docs/rules.md#sec-02"
             },
             {
               "id": "LOG-01",
@@ -244,11 +245,17 @@
               "help": {
                 "text": "Fix: Enable the server's audit logging or route calls through a client that logs; verify it records identity and arguments."
               },
-              "helpUri": "https://github.com/nitishagar/mcp-audit-platform#check-coverage-i8"
+              "helpUri": "https://github.com/nitishagar/mcp-audit-platform/blob/main/packages/scanner/docs/rules.md#log-01"
             }
           ]
         }
       },
+      "invocations": [
+        {
+          "executionSuccessful": true,
+          "toolExecutionNotifications": []
+        }
+      ],
       "results": [
         {
           "ruleId": "INV-01",

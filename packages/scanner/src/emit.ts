@@ -1,8 +1,9 @@
 import { CHECKS } from "./checks/index.js";
 import { ruleMeta } from "./rules.js";
+import { README_URL, RULES_DOC_URL } from "./rules-doc.js";
 import { emitHtml } from "./emit-html.js";
 import type { AuditResult } from "./runner.js";
-import { SEVERITY_RANK } from "./schema.js";
+import { SEVERITY_RANK, type Finding } from "./schema.js";
 import { cmp } from "./core/order.js";
 import { redactString } from "./redact.js";
 
@@ -38,14 +39,27 @@ const SARIF_LEVEL: Record<string, string> = {
   low: "note",
 };
 
-/** SARIF 2.1.0 with the fields code-scanning consumers require.
- * `sourcePath` is the scanned config file path; when omitted (bare library
- * calls), `artifactLocation.uri` falls back to the finding's JSON pointer,
- * which stays schema-valid. CLI callers always pass the real path. */
+/** GitHub's per-run result limit; SARIF stays within it with a notice (I9). */
+export const SARIF_RESULT_CAP = 25_000;
+
+const SARIF_LEVEL_RANK: Record<string, number> = { error: 0, warning: 1, note: 2 };
+
+/**
+ * Encode a source key as a valid URI reference: redacted, then
+ * percent-encoded per path segment (a leading `~` segment kept as-is).
+ */
+function encodeArtifactUri(raw: string): string {
+  return redactString(raw)
+    .split("/")
+    .map((seg, i) => (i === 0 && seg === "~" ? seg : encodeURIComponent(seg)))
+    .join("/");
+}
+
+/** SARIF 2.1.0 with the fields code-scanning consumers require. */
 export function emitSarif(result: AuditResult, sourcePath?: string): string {
   // rules.ts is the single source for rule help (C3): short text = the check
-  // description, full/help = the rationale + remediation. helpUri anchors the
-  // README coverage table (the stable public docs until the site domain lands).
+  // description, full/help = the rationale + remediation. Each helpUri
+  // anchors to its rule's section in docs/rules.md (I8).
   const rules = CHECKS.map((c) => {
     const meta = ruleMeta(c.id);
     return {
@@ -54,54 +68,99 @@ export function emitSarif(result: AuditResult, sourcePath?: string): string {
       shortDescription: { text: c.description },
       fullDescription: { text: meta ? `${meta.rationale}` : c.description },
       help: { text: meta ? `Fix: ${meta.remediation}` : c.description },
-      helpUri: "https://github.com/nitishagar/mcp-audit-platform#check-coverage-i8",
+      helpUri: `${RULES_DOC_URL}#${c.id.toLowerCase()}`,
     };
   });
-  // I1: the URI lands in the artifact, so a secret-shaped path is redacted
-  // here (Phase 4 adds percent-encoding and per-file keys).
+  // Per-finding artifact (I9): a finding whose pointer carries a `<key>::`
+  // prefix points at its own file; otherwise the passed source path; else a
+  // fixed reference (JSON pointers are not URIs, so the old fallback is gone).
+  const keys = (result.sources ?? []).map((s) => s.file).sort((a, b) => b.length - a.length);
+  const artifactFor = (pointer: string): string => {
+    for (const key of keys) {
+      if (pointer === key || pointer.startsWith(`${key}::`)) return encodeArtifactUri(key);
+    }
+    if (sourcePath !== undefined) return encodeArtifactUri(sourcePath);
+    return "mcp-config.json";
+  };
   const locations = (f: { pointer: string }) => [
     {
       physicalLocation: {
-        artifactLocation: { uri: redactString(sourcePath ?? f.pointer) },
+        artifactLocation: { uri: artifactFor(f.pointer) },
         // Config files have no line-anchored region; a 1-line region is the
         // honest minimum code-scanning consumers require.
         region: { startLine: 1, startColumn: 1, endLine: 1, endColumn: 1 },
       },
     },
   ];
-  const results = [
-    ...allFailFindings(result).map((f) => ({
-      ruleId: f.checkId,
-      level: SARIF_LEVEL[f.severity] ?? "warning",
-      message: { text: `[${f.id}] ${f.detail}` },
-      locations: locations(f),
-      partialFingerprints: { primaryLocationLineHash: f.id },
-      properties: { severity: f.severity, pointer: f.pointer, frameworkRefs: f.frameworkRefs },
-    })),
-    // Unassessable checks are reported, never dropped (I1). Level "note":
-    // GitHub documents only error/warning/note and surfaces "none" as open alerts.
-    // not_applicable checks emit no result by design.
-    ...allUnassessable(result).map(({ finding: f, scope }) => ({
-      ruleId: f.checkId,
-      level: "note",
-      message: { text: `[${f.id}] UNASSESSABLE: ${f.detail}` },
-      locations: locations(f),
-      partialFingerprints: { primaryLocationLineHash: f.id },
-      properties: {
-        severity: f.severity,
-        status: "unassessable",
-        ...(scope ? { scope } : {}),
-        pointer: f.pointer,
-        frameworkRefs: f.frameworkRefs,
-      },
-    })),
-  ];
+  const failResults = allFailFindings(result).map((f) => ({
+    ruleId: f.checkId,
+    level: SARIF_LEVEL[f.severity] ?? "warning",
+    message: { text: `[${f.id}] ${f.detail}` },
+    locations: locations(f),
+    partialFingerprints: { primaryLocationLineHash: f.id },
+    properties: { severity: f.severity, pointer: f.pointer, frameworkRefs: f.frameworkRefs },
+  }));
+  // Unassessable checks are reported, never dropped (I1). Level "note":
+  // GitHub documents only error/warning/note and surfaces "none" as open alerts.
+  // not_applicable checks emit no result by design.
+  const unassResults = allUnassessable(result).map(({ finding: f, scope }) => ({
+    ruleId: f.checkId,
+    level: "note",
+    message: { text: `[${f.id}] UNASSESSABLE: ${f.detail}` },
+    locations: locations(f),
+    partialFingerprints: { primaryLocationLineHash: f.id },
+    properties: {
+      severity: f.severity,
+      status: "unassessable",
+      ...(scope ? { scope } : {}),
+      pointer: f.pointer,
+      frameworkRefs: f.frameworkRefs,
+    },
+  }));
+  let results = [...failResults, ...unassResults];
+  const capNotices: string[] = [];
+  if (results.length > SARIF_RESULT_CAP) {
+    const total = results.length;
+    results = results
+      .sort(
+        (a, b) =>
+          (SARIF_LEVEL_RANK[a.level] ?? 9) - (SARIF_LEVEL_RANK[b.level] ?? 9) ||
+          cmp(a.ruleId, b.ruleId) ||
+          cmp(
+            a.partialFingerprints.primaryLocationLineHash,
+            b.partialFingerprints.primaryLocationLineHash,
+          ),
+      )
+      .slice(0, SARIF_RESULT_CAP);
+    capNotices.push(
+      `SARIF output capped at ${SARIF_RESULT_CAP} of ${total} results; see audit.json for all findings`,
+    );
+  }
+  const hasInputError =
+    result.checks.some((c) => c.status === "unassessable" && c.scope === "input") ||
+    (result.inputErrors?.length ?? 0) > 0;
   const sarif = {
     $schema: "https://json.schemastore.org/sarif-2.1.0.json",
     version: "2.1.0",
     runs: [
       {
-        tool: { driver: { name: result.tool, version: result.toolVersion, rules } },
+        tool: {
+          driver: {
+            name: result.tool,
+            version: result.toolVersion,
+            informationUri: README_URL,
+            rules,
+          },
+        },
+        invocations: [
+          {
+            executionSuccessful: !hasInputError,
+            toolExecutionNotifications: [...result.warnings, ...capNotices].map((w) => ({
+              level: "warning",
+              message: { text: w },
+            })),
+          },
+        ],
         results,
       },
     ],

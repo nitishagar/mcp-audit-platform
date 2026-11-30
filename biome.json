@@ -20,7 +20,12 @@
   },
   "overrides": [
     {
-      "includes": ["packages/*/fixtures/**", "packages/site/vendor/**", "packages/*/dist/**"],
+      "includes": [
+        "packages/*/fixtures/**",
+        "packages/site/vendor/**",
+        "packages/scanner/test/vendor/**",
+        "packages/*/dist/**"
+      ],
       "linter": {
         "enabled": false
       },
