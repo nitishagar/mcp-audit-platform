@@ -729,7 +729,7 @@ function runBaseline(configPaths: string[], options: Options): number {
     rmSync(tmp, { force: true });
   }
   console.log(
-    `baseline: ${entries.length} entries (${carried.length} carried, ${fresh.length} new) → ${outFile}`,
+    `baseline: ${entries.length} entries (${carried.length} carried, ${fresh.length} new) → ${redactString(outFile)}`,
   );
   return 0;
 }

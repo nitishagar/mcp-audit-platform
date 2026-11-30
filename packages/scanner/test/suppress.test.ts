@@ -517,6 +517,18 @@ describe("baseline generation (I10)", () => {
     ).toBeDefined();
   });
 
+  it("baseline: a secret-shaped --out path is redacted in the summary line", () => {
+    const token = "ghp_abcdefghijklmnopqrstuvwxyz0123456789";
+    const dir = join(mkdtempSync(join(tmpdir(), "supp-base6-")), `proj-${token}`);
+    mkdirSync(dir, { recursive: true });
+    const out = join(dir, "base.json");
+    const r = run(["baseline", fixture("vulnerable.json"), "--out", out]);
+    expect(r.code).toBe(0);
+    expect(r.stdout).not.toContain("ghp_abcdef");
+    expect(r.stdout).toContain("[REDACTED:pattern]");
+    expect(r.stdout).toMatch(/^baseline: \d+ entries \(\d+ carried, \d+ new\) → /);
+  });
+
   it("baseline: a read-only directory exits 2 with no tmp files left", () => {
     const dir = mkdtempSync(join(tmpdir(), "supp-base5-"));
     const ro = join(dir, "ro");

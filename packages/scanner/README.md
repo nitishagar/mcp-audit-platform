@@ -36,6 +36,8 @@ the files. Argument order never matters: `scan a b` and `scan b a` agree.
 
 - A symlink is refused wherever it appears; a duplicate spelling of the
   same file is scanned once with a warning.
+- In SARIF output each finding points at its own file; a finding not tied
+  to one file uses the fixed reference `mcp-config.json`.
 - An unreadable or malformed named file exits `2` without hiding the other
   files' findings; its reason is recorded in `inputErrors` and on stderr.
 - `--client` applies to every file; `--tools` matches across every file.
