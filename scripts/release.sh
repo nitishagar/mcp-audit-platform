@@ -28,6 +28,7 @@ esac
 
 # Notes come first: a version with no CHANGELOG section never publishes.
 notes=$(mktemp)
+trap 'rm -f "$notes"' EXIT
 node scripts/release-notes.mjs "$version" CHANGELOG.md >"$notes"
 
 if npm view "$pkg@$version" version >/dev/null 2>&1; then

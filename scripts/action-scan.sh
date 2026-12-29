@@ -88,7 +88,8 @@ args+=(--fail-on "$fail_on")
 [ "$strict" = false ] || args+=(--strict)
 
 # A fresh directory per run, so two runs in one job never share files.
-run_dir=$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/mcp-audit.XXXXXX")
+run_dir=$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/mcp-audit.XXXXXX") ||
+  fail "could not create a working directory (is RUNNER_TEMP writable?)"
 out_dir="$run_dir/results"
 # npm reads .npmrc and node_modules from its prefix, and by default that is the
 # caller's checkout, so a scanned pull request could swap in its own scanner.

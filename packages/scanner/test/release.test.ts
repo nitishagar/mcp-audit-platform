@@ -191,6 +191,13 @@ describe("release.sh", () => {
     expect(r.calls).toContain("git push -f origin refs/tags/v0");
   });
 
+  it("re-run after the publish succeeded but the release did not: creates only the release", () => {
+    const r = release({ tag: "v0.1.0", version: "0.1.0", published: true });
+    expect(r.status, r.output).toBe(0);
+    expect(r.calls.filter((c) => c.startsWith("npm publish"))).toEqual([]);
+    expect(r.calls.filter((c) => c.startsWith("gh release create"))).toHaveLength(1);
+  });
+
   it("waits for the registry: two failed smoke tries, then success", () => {
     const r = release({ tag: "v0.1.0", version: "0.1.0", npxFailures: 2 });
     expect(r.status, r.output).toBe(0);
@@ -301,6 +308,8 @@ describe("release.yml", () => {
 
   it("publishes from the npm environment with an npm that supports trusted publishing", () => {
     expect(workflow).toMatch(/^ {4}environment: npm$/m);
+    // Trusted publishing exchanges this OIDC token for npm credentials.
+    expect(workflow).toMatch(/^ {4}permissions:\n {6}contents: write\n {6}id-token: write$/m);
     const [major = 0, minor = 0, patch = 0] = (/npm@(\d+)\.(\d+)\.(\d+)/.exec(workflow) ?? [])
       .slice(1)
       .map(Number);

@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import {
+  chmodSync,
   copyFileSync,
   existsSync,
   mkdirSync,
@@ -106,14 +107,20 @@ function runAction(
 }
 
 /** A stand-in npx that records its argv, and can write the files the scanner would. */
-function stubNpx(opts: { summaryBytes?: number } = {}): { dir: string; argvFile: string } {
+function stubNpx(opts: { summaryBytes?: number; emptySarif?: boolean } = {}): {
+  dir: string;
+  argvFile: string;
+} {
   const dir = mkdtempSync(join(scratch, "stub-"));
   const argvFile = join(dir, "argv");
-  const writeFiles = opts.summaryBytes
-    ? `out=""; prev=""; for a in "$@"; do [ "$prev" = --out-dir ] && out="$a"; prev="$a"; done
+  const findOutDir = `out=""; prev=""; for a in "$@"; do [ "$prev" = --out-dir ] && out="$a"; prev="$a"; done`;
+  let writeFiles = "exit 0";
+  if (opts.emptySarif) writeFiles = `${findOutDir}\n: > "$out/audit.sarif"`;
+  if (opts.summaryBytes) {
+    writeFiles = `${findOutDir}
 printf '{"version":"2.1.0","runs":[]}' > "$out/audit.sarif"
-head -c ${opts.summaryBytes} /dev/zero | tr '\\0' 'x' > "$out/summary.md"`
-    : "exit 0";
+head -c ${opts.summaryBytes} /dev/zero | tr '\\0' 'x' > "$out/summary.md"`;
+  }
   writeStub(dir, "npx", `printf '%s\\n' "$@" > ${JSON.stringify(argvFile)}\n${writeFiles}`);
   return { dir, argvFile };
 }
@@ -235,6 +242,35 @@ describe("action scan step: no result is never clean", () => {
     expect(r.outputs["sarif-file"]).toBeUndefined();
     expect(r.stdout).toContain("::error::mcp-audit produced no result");
   }, 60_000);
+
+  it("reports exit 2 when the scanner leaves an empty SARIF file", () => {
+    const npx = stubNpx({ emptySarif: true });
+    const r = runAction({ config: "clean.json", "upload-sarif": "true" }, { pathPrefix: npx.dir });
+    expect(r.status).toBe(2);
+    expect(r.outputs["exit-code"]).toBe("2");
+    expect(r.outputs["sarif-file"]).toBeUndefined();
+    expect(r.outputs["upload"]).toBeUndefined();
+    expect(r.stdout).toContain("::error::mcp-audit produced no result");
+  }, 60_000);
+
+  // Root ignores directory permissions, so this case only means something as a normal user.
+  it.skipIf(process.getuid?.() === 0)(
+    "reports exit 2 when it cannot create its working directory",
+    () => {
+      const locked = join(scratch, "locked-runner");
+      mkdirSync(locked);
+      chmodSync(locked, 0o555);
+      try {
+        const r = runAction({ config: "clean.json" }, { runnerTemp: locked });
+        expect(r.status).toBe(2);
+        expect(r.outputs["exit-code"]).toBe("2");
+        expect(r.stdout).toContain("::error::could not create a working directory");
+      } finally {
+        chmodSync(locked, 0o755);
+      }
+    },
+    60_000,
+  );
 
   it("reports exit 2 with no SARIF on a CLI usage error", () => {
     const r = runAction({ config: "clean.json", "fail-on": "bogus" });
@@ -454,8 +490,16 @@ describe("action.yml metadata", () => {
     }
   });
 
-  it("documents every input in the scanner README", () => {
+  it("uploads after a failed gate, but never once the run is cancelled", () => {
+    expect(actionYml).toContain(
+      "- if: ${{ !cancelled() && steps.scan.outputs.upload == 'true' }}\n      uses: github/codeql-action/upload-sarif@",
+    );
+  });
+
+  it("documents every input, and the major tag of this version, in the scanner README", () => {
     const readme = readFileSync(join(pkgDir, "README.md"), "utf8");
+    const major = manifestVersion.split(".")[0];
+    expect(readme).toContain(`uses: nitishagar/mcp-audit-platform@v${major}`);
     for (const input of Object.keys(INPUT_ENV)) expect(readme, input).toContain(`| \`${input}\` |`);
   });
 });
