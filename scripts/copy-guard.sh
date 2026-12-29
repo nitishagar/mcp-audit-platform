@@ -1,17 +1,21 @@
 #!/usr/bin/env bash
-# Copy-guard (I9): fail on banned assurance words outside the phrase allowlist.
-# Scope: tracked content files only; excludes itself, the allowlist, fixtures,
-# vendored oracles, and build output. Whole-word matching; an allowlisted phrase
-# containing a banned word passes, anywhere else fails.
+# Fails when a banned assurance word (we never claim a pentest or certification)
+# appears outside an allowlisted phrase such as the "not a penetration test"
+# disclaimer. Checks tracked files only, so stage new files before running it.
+# Skips itself, the allowlist, fixtures, vendored files and build output.
+# Matching is whole-word and case-insensitive. Runs on bash 3.2 (stock macOS).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 ALLOW="scripts/copy-guard-allowlist.txt"
 BANNED=('penetration test' 'pentest' 'exploit' 'guarantee secure' 'certified')
 
-mapfile -t FILES < <(git ls-files '*.ts' '*.js' '*.mjs' '*.html' '*.css' '*.json' '*.md' \
-  | grep -v -e '^scripts/copy-guard\.sh$' -e '^scripts/copy-guard-allowlist\.txt$' \
-             -e '/fixtures/' -e '/vendor/' -e '/dist/' || true)
+FILES=()
+while IFS= read -r f; do
+  FILES+=("$f")
+done < <(git ls-files '*.ts' '*.js' '*.mjs' '*.html' '*.css' '*.json' '*.md' '*.yml' '*.yaml' |
+  grep -v -e '^scripts/copy-guard\.sh$' -e '^scripts/copy-guard-allowlist\.txt$' \
+    -e '/fixtures/' -e '/vendor/' -e '/dist/' || true)
 
 fail=0
 for f in "${FILES[@]:-}"; do

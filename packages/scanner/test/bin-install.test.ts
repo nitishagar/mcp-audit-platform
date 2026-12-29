@@ -207,6 +207,18 @@ describe("installed bin (I12) + stdout completeness (I2)", () => {
     }
   }, 60_000);
 
+  it("the tarball ships the repo's MIT license text", () => {
+    const out = mkdtempSync(join(tmpdir(), "bin-license-"));
+    try {
+      const r = spawnSync("tar", ["-xzf", tgz, "-C", out, "package/LICENSE"], { encoding: "utf8" });
+      expect(r.status, r.stderr).toBe(0);
+      const rootLicense = readFileSync(resolve(pkgDir, "..", "..", "LICENSE"));
+      expect(readFileSync(join(out, "package", "LICENSE")).equals(rootLicense)).toBe(true);
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+  });
+
   it("dist/ mtimes are unchanged by the test (no rebuild)", () => {
     const after = distMtimes();
     expect([...after.entries()]).toEqual([...beforeMtimes.entries()]);
