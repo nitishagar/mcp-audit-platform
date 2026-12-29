@@ -6,6 +6,8 @@ SemVer. Release tags live on GitHub Releases (see `.github/workflows/release.yml
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-29
+
 ### Added
 - Real client-config adapters (Claude Desktop/Code, Cursor, VS Code, Windsurf) with
   original-file pointers; `--client` override; `--discover` multi-config mode.
