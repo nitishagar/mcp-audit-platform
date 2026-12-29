@@ -4,10 +4,10 @@ import { ruleMeta } from "./rules.js";
 import { cmp } from "./core/order.js";
 
 /**
- * A6: print-ready HTML report (D-10(a) — the pack ships free in the CLI).
+ * Print-ready HTML report (the report pack ships free in the CLI).
  * Self-contained: inline CSS, no JS, no external fetches; print CSS so
  * "Save as PDF" yields the board pack. Every dynamic string is escaped
- * (findings already redacted at construction — I4), and the emitter adds
+ * (findings are already redacted at construction), and the emitter adds
  * no attributes from input, so a hostile tool name cannot inject markup.
  */
 

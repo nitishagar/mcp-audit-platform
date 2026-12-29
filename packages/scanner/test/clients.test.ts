@@ -13,7 +13,7 @@ const real = (name: string) => resolve(here, "../fixtures/real/filesystem-2.3.0"
 
 const CANARIES = ["CANARY-API-KEY-9f8e7d6c", "ghp_canarytoken12345678"];
 
-/** A1 acceptance: findings point at the ORIGINAL file — every pointer's
+/** Findings point at the ORIGINAL file — every pointer's
  * parent prefix must exist in the fixture (missing-version fails point at
  * where the field would be). */
 function assertPointerPrefixes(original: unknown, pointer: string): void {
@@ -118,7 +118,7 @@ describe("mule oracle: config-derived rows (subset of expected.json)", () => {
       { withoutTools: { statuses: Record<string, string>; exitDefault: number } }
     >;
   };
-  // Checks whose verdicts derive purely from config fields — the A2 subset.
+  // Checks whose verdicts derive purely from config fields.
   const CONFIG_DERIVED = [
     "INV-01",
     "AUTH-01",

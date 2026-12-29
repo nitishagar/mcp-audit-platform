@@ -13,7 +13,7 @@ export interface RawFinding {
    * for gate/malformed/throw paths.
    */
   scope?: "input" | "coverage";
-  /** Extra evidence refs (e.g. advisory ids/CVEs, A5) merged into frameworkRefs. */
+  /** Extra evidence refs (e.g. advisory ids/CVEs) merged into frameworkRefs. */
   refs?: string[];
 }
 
@@ -39,8 +39,8 @@ export function serverLabel(index: number, name: unknown): string {
 }
 
 /**
- * Honest-unassessable row for a tool entry that cannot be assessed (A0
- * red-team fix): junk entries must never be silently skipped into a pass.
+ * Honest-unassessable row for a tool entry that cannot be assessed: junk
+ * entries must never be silently skipped into a pass.
  */
 export function unassessableToolEntry(
   serverIndex: number,

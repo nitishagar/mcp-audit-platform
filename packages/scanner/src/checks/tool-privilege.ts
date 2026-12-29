@@ -106,7 +106,7 @@ export const toolCountCheck: Check = {
 };
 
 /**
- * A2 PRIV-03 (new): a filesystem-type launch granting the filesystem ROOT —
+ * PRIV-03: a filesystem-type launch granting the filesystem ROOT —
  * "/", "~", "$HOME", or a drive root — exposes everything on the volume.
  */
 const BROAD_PATHS = new Set(["/", "~/", "~", "$HOME", "$HOME/", "C:\\", "C:/", "c:\\", "c:/"]);
@@ -142,7 +142,7 @@ export const filesystemBreadthCheck: Check = {
 };
 
 /**
- * A2 PRIV-04 (new): container-privilege signals in docker launches —
+ * PRIV-04: container-privilege signals in docker launches —
  * --privileged, host networking, host-root bind mounts, docker.sock access.
  */
 function dockerFlags(args: string[]): { flagIndex: number; what: string }[] {

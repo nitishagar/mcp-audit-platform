@@ -44,7 +44,7 @@ export interface LoadedAudit {
 }
 
 /**
- * A1 loader: read any supported client format (or native) and normalize it.
+ * Loader: read any supported client format (or native) and normalize it.
  * Unknown shapes are a clean exit-2 with the supported list — never a guess.
  */
 export function loadConfigAny(

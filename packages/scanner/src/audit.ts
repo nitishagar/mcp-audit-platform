@@ -120,7 +120,7 @@ function hasToolsSomewhere(config: McpConfig): boolean {
 }
 
 /**
- * A1: rewrite `servers[i]` prefixes to the adapter-recorded original path.
+ * Rewrite `servers[i]` prefixes to the adapter-recorded original path.
  * Exported for the multi-source merge, which translates the cross-file
  * INV-02 pass the same way (single source for the rewrite rule).
  */
@@ -200,7 +200,7 @@ function coverageUnassessable(
 /**
  * Build an AuditResult for a config that passed the gate.
  *
- * A0 anti-vacuous-pass rules:
+ * Rules that keep a check from passing vacuously:
  * - a server entry classifiable as none of stdio/remote is malformed input →
  *   every check unassessable with scope "input" (exit 2);
  * - a check whose `requires` includes "tools" with no tool schemas anywhere →
@@ -237,7 +237,7 @@ export function auditConfig(
     ).result;
   }
   if (config.servers.length === 0) {
-    // A1 red-team residual: an adapter may deliver zero servers (all skipped
+    // An adapter may deliver zero servers (all skipped
     // with warnings) — that is an input problem, never a vacuous all-pass.
     return unassessableAll(
       toolVersion,
@@ -268,7 +268,7 @@ export function auditConfig(
         status = raw.some((r) => r.status === "fail") ? "fail" : "unassessable";
         const resolved = severityFor(check.id);
         const findings = raw.map((r) => {
-          // A1 red-team Medium 2: translate to the original-file location
+          // Translate to the original-file location
           // BEFORE redaction so attacker-named pointer bases are scrubbed.
           const translated = translatePointer(r.pointer, pointerBases);
           // Multi-source: every finding carries its file key, including rows
@@ -338,7 +338,7 @@ export function auditConfig(
 }
 
 /**
- * A4 zero-found result (M-3): --discover on a machine where no client config
+ * Zero-found result: --discover on a machine where no client config
  * exists audits nothing — every check is not_applicable and the run exits 0
  * (a CI-friendly "nothing to audit"), never a vacuous pass. The caller
  * decides between this (absent files, zero warnings) and gateFailureResult

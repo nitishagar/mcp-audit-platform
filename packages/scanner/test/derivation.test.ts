@@ -15,7 +15,7 @@ import { supplyChainCheck } from "../src/checks/supply-chain.js";
 import { auditConfig } from "../src/runner.js";
 import { TOKEN_STRINGS } from "./fixtures-data/redact-boundary.js";
 
-/** A2: table-driven derivation cases — ≥2 pass and ≥2 fail per changed check. */
+/** Table-driven derivation cases — ≥2 pass and ≥2 fail per changed check. */
 function statuses(result: ReturnType<typeof auditConfig>): Map<string, string> {
   return new Map(result.checks.map((c) => [c.checkId, c.status]));
 }
@@ -66,7 +66,7 @@ describe("INV-01 derives pinning from the launch command", () => {
       server: { command: "npx", args: ["pkg"], version: "9.9.9" },
       want: "pass",
     },
-    // final red-team Medium: a native version claim that is itself a floating ref
+    // A native version claim that is itself a floating ref
     {
       name: "native version latest is not a pin",
       server: { command: "npx", args: ["pkg"], version: "latest" },
@@ -77,7 +77,7 @@ describe("INV-01 derives pinning from the launch command", () => {
       server: { command: "npx", args: ["pkg"], version: "1.x" },
       want: "fail",
     },
-    // red-team round 1: ranges / wildcards / dist-tags are NOT pins
+    // Ranges, wildcards and dist-tags are NOT pins
     {
       name: "npm range is not a pin",
       server: { command: "npx", args: ["pkg@^1.0.0"] },
@@ -94,7 +94,7 @@ describe("INV-01 derives pinning from the launch command", () => {
       server: { command: "npx", args: ["pkg@beta"] },
       want: "fail",
     },
-    // red-team round 2: repeatable -p/--package — EVERY occurrence must pin
+    // Repeatable -p/--package — EVERY occurrence must pin
     {
       name: "second -p unpinned",
       server: {
@@ -111,7 +111,7 @@ describe("INV-01 derives pinning from the launch command", () => {
       },
       want: "fail",
     },
-    // red-team round 1: value-flag decode + all-flags coverage
+    // Value-flag decoding and coverage of every flag
     {
       name: "npx --package= unpinned",
       server: { command: "npx", args: ["--package=mcp-server-x"] },
@@ -132,7 +132,7 @@ describe("INV-01 derives pinning from the launch command", () => {
       server: { command: "npx", args: ["--yes", "--quiet"] },
       want: "unassessable",
     },
-    // red-team rounds 1+2: docker image decoding
+    // Docker image decoding
     {
       name: "docker movable tag",
       server: { command: "docker", args: ["run", "img:nightly"] },
@@ -256,13 +256,13 @@ describe("AUTH-03 stops failing client configs", () => {
   });
 });
 
-describe("AUTH-04 TLS (new, A2)", () => {
+describe("AUTH-04 TLS", () => {
   const cases: { name: string; url: string; want: "pass" | "fail" }[] = [
     { name: "https remote", url: "https://api.example.com/mcp", want: "pass" },
     { name: "plain http remote", url: "http://api.example.com/mcp", want: "fail" },
     { name: "loopback http is AUTH-02's", url: "http://localhost:3000/mcp", want: "pass" },
     { name: "0.0.0.0 http", url: "http://0.0.0.0:8080/mcp", want: "pass" },
-    // red-team round 1: userinfo cannot hide the host
+    // Userinfo cannot hide the host
     {
       name: "loopback userinfo does not spoof",
       url: "http://localhost@evil.example/mcp",
@@ -339,7 +339,7 @@ describe("PRIV-01 prefers vendor annotations (spec semantics)", () => {
   });
 });
 
-describe("PRIV-03/PRIV-04 (new, A2)", () => {
+describe("PRIV-03/PRIV-04", () => {
   it("PRIV-03: / and ~ grants fail; scoped dirs pass", () => {
     const failOut = filesystemBreadthCheck.run({
       servers: [
@@ -514,7 +514,7 @@ describe("SEC-02 token boundary", () => {
   });
 });
 
-describe("A2 registry invariants", () => {
+describe("check registry invariants", () => {
   it("new checks are registered exactly once", () => {
     for (const id of ["AUTH-04", "PRIV-03", "PRIV-04"]) {
       expect(CHECK_IDS.filter((x) => x === id)).toHaveLength(1);

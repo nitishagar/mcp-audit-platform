@@ -8,8 +8,9 @@ the maintainer can see. Don't open a public issue for a vulnerability.
 
 Include the affected part (scanner, site, GitHub Action or workflows), the
 input file or steps that trigger the problem, and what you expected to
-happen instead. Remove secrets from any config you share; the scanner
-withholds secret values in its own output, so its reports are safe to attach.
+happen instead. Remove secrets from any config you share. The scanner
+withholds secret values in its own output, but its reports still name your
+servers and files, so read one before you attach it.
 
 You can expect a first reply within a week.
 

@@ -33,7 +33,7 @@ function audit(name: string) {
   return auditConfig(loaded.loaded.config, "test", loaded.loaded.pointerBases);
 }
 
-describe("T1 golden: mule fixtures against expected.json (M-1 depth)", () => {
+describe("golden: mule fixtures against expected.json", () => {
   for (const [name, expected] of Object.entries(oracle.fixtures)) {
     it(`${name}: full status map matches the oracle`, () => {
       const result = audit(name);

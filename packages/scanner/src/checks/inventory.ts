@@ -2,10 +2,10 @@ import type { Check, RawFinding } from "./types.js";
 import { serverLabel } from "./types.js";
 
 /**
- * A2 INV-01: the pinned-version question is answered from the LAUNCH COMMAND
+ * INV-01: the pinned-version question is answered from the LAUNCH COMMAND
  * for client configs, from the native `version` field when present, and
- * honestly "cannot derive" when the launch shape defeats decoding (red-team
- * round 1: a decode failure is coverage-unassessable, never a silent pass).
+ * honestly "cannot derive" when the launch shape defeats decoding (a decode
+ * failure is coverage-unassessable, never a silent pass).
  */
 const LAUNCHERS = new Set(["npx", "pnpm", "bunx", "uvx", "pipx", "docker"]);
 
@@ -54,7 +54,7 @@ const DOCKER_VALUE_FLAGS = new Set([
 /**
  * Exact npm version pin: x.y.z(-prerelease)? — semver RANGES (^~>x), wildcards
  * (1.x, *), and dist-tags (latest/beta/next) float, so they are NOT pins
- * (red-team round 1: ranges/dist-tags were false pins).
+ * (ranges and dist-tags are not pins).
  */
 function npmPinned(ref: string): boolean {
   const at = ref.lastIndexOf("@");
@@ -89,12 +89,11 @@ type RefScan =
  * The FIRST non-flag arg of npx/uvx-style launches is the package spec;
  * everything after it is an argument to the launched server. Also decodes
  * -p/--package/--from (space and equals forms). Distinct kinds so the caller
- * never confuses "pinned" with "no decodable ref" (red-team round 1).
+ * never confuses "pinned" with "no decodable ref".
  */
 function scanLauncherArgs(args: string[], py: boolean): RefScan {
   // -p/--package/--from are REPEATABLE (npm installs every one and runs the
-  // last): every occurrence must be pinned, or the launch is unpinned
-  // (red-team round 2, M1 path A).
+  // last): every occurrence must be pinned, or the launch is unpinned.
   let sawRef = false;
   let sawPackageFlag = false;
   const firstUnpinned: { hit: { index: number; ref: string } | null } = { hit: null };
@@ -152,7 +151,7 @@ function dockerImage(args: string[]): ImgRef | "undecodable" | null {
     if (isFlag(a)) {
       // An UNLISTED flag followed by a non-flag token could be a value flag
       // whose value would be misread as the image — undecodable rather than a
-      // guessed pass (red-team round 2, M1 path B). Known booleans are safe.
+      // guessed pass. Known booleans are safe.
       if (
         !DOCKER_VALUE_FLAGS.has(a) &&
         !DOCKER_BOOLEAN_FLAGS.has(a) &&
@@ -179,8 +178,7 @@ export const inventoryCheck: Check = {
       if (server === null || typeof server !== "object") return;
       if (typeof server.version === "string" && server.version.length > 0) {
         // A native version claim must itself be an exact pin: "latest"/ranges
-        // are exactly the floating refs INV-01 exists to catch (final
-        // red-team Medium).
+        // are exactly the floating refs INV-01 exists to catch.
         if (/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(server.version)) return;
         out.push({
           status: "fail",

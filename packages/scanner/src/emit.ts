@@ -22,7 +22,7 @@ function allSuppressedFindings(result: AuditResult) {
 }
 
 /** Unassessable findings from ALL checks (a fail-status check can still carry
- * unassessable rows; I1 forbids dropping them from the human surface). */
+ * unassessable rows; they are never dropped from the human-readable output). */
 function allUnassessable(result: AuditResult) {
   return result.checks.flatMap((c) =>
     c.findings

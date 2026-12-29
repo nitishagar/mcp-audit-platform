@@ -146,7 +146,7 @@ fully repeatable runs.
 
 | Input | Default | What it does |
 |---|---|---|
-| `config` | | Config files to scan, one path or glob per line (`**` works). Every line must match at least one file. Escape a literal `[` as `\[`. |
+| `config` | | Config files to scan, one path or glob per line. A line that names an existing file is used as is; otherwise `*`, `?` and `[...]` are globs (`**` needs bash 4, as on GitHub-hosted runners). Every line must match at least one file. |
 | `discover` | `false` | Scan the well-known client configs on the runner instead of `config`. Setting both is an error. |
 | `tools` | | A tools/list snapshot for the tool-schema checks. |
 | `suppress` | | A suppression file (see below). Matched findings stay in the report but no longer fail the step. |
@@ -168,7 +168,11 @@ Markdown summary is added to the job summary. "No result" means the scanner
 never produced output (for example, its version is not on npm, or an input
 value is invalid), and it never counts as clean.
 
-The action sets up Node 22 and leaves it on `PATH` for later steps. One run
+The action sets up Node 22 and leaves it on `PATH` for later steps. It
+installs the scanner with npm settings of its own, so a `.npmrc` or
+`node_modules` in your repository is never used (a pull request can't swap
+in another scanner). To install from a registry mirror, set
+`npm_config_registry` in the job's `env`. One run
 takes up to about 2,000 config paths. To upload under your own code-scanning
 category, set `upload-sarif: "false"` and pass `sarif-file` to
 `github/codeql-action/upload-sarif` yourself.

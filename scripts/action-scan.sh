@@ -42,6 +42,11 @@ if [ -z "$version" ]; then
   version=$(node -p 'require(process.argv[1]).version' "$action_dir/packages/scanner/package.json") ||
     fail "could not read the scanner version from the action"
 fi
+# npx runs with its own prefix (below), so resolve a relative file: spec here.
+case "$version" in
+  file:/*) ;;
+  file:*) version="file:$PWD/${version#file:}" ;;
+esac
 
 args=(scan)
 
@@ -65,6 +70,11 @@ else
     line="${line#"${line%%[![:space:]]*}"}"
     line="${line%"${line##*[![:space:]]}"}"
     [ -n "$line" ] || continue
+    # A line naming an existing file is that file, even if it holds "[" or "*".
+    if [ -e "$line" ]; then
+      add_path "$line"
+      continue
+    fi
     case "$line" in
       *[*?[]*)
         old_ifs=$IFS
@@ -109,6 +119,11 @@ echo "::$stop_token::"
 sarif="$out_dir/audit.sarif"
 [ -s "$sarif" ] ||
   fail "mcp-audit produced no result (exit $code). See the log above. If this action ref's scanner version is not on npm yet, set the 'version' input."
+# The CLI only exits 0, 1 or 2; anything else means it was killed or crashed.
+case "$code" in
+  0 | 1 | 2) ;;
+  *) fail "mcp-audit stopped unexpectedly (exit $code). See the log above." ;;
+esac
 
 output sarif-file "$sarif"
 output exit-code "$code"

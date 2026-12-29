@@ -1,7 +1,7 @@
 import type { McpConfig, McpServer } from "../schema.js";
 
 /**
- * A1: adapters turn real client config files into the normalized shape the
+ * Adapters turn real client config files into the normalized shape the
  * checks run over, while findings keep pointing at the ORIGINAL file
  * location. `_pointerBase` is the original JSON path of the
  * server entry (e.g. `mcpServers.filesystem`); the runner rewrites

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * A5: build the offline advisory snapshot from OSV.dev (build-time only —
- * the scanner runtime stays network-free, I2). Curated watch-list of MCP
+ * Build the offline advisory snapshot from OSV.dev (build-time only; the
+ * scanner itself never touches the network). Curated watch-list of MCP
  * server packages; each query is package-only (all advisories for the
  * package, per google/osv.dev Discussion #1852), then we keep SEMVER-range
  * records for npm. Data license: GitHub Advisory Database records are

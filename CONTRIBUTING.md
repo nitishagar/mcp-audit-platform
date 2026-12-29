@@ -36,8 +36,9 @@ Tests that read `dist/` stop with "stale build" until you run `pnpm build`.
   checked against the code by the test suite.
 - Never put real secrets or real config contents in tests or fixtures.
 - The copy guard (`scripts/copy-guard.sh`) rejects assurance claims we
-  don't make; its banned-word list is at the top of the script. It reads
-  tracked files only, so `git add` new files before running it.
+  don't make; the words are in `scripts/copy-guard-banned.txt` and the
+  allowed phrases in `scripts/copy-guard-allowlist.txt`. It reads tracked
+  files only, so `git add` new files before running it.
 - Add a line under `## [Unreleased]` in `CHANGELOG.md`.
 
 ## Releasing (maintainer)
@@ -53,9 +54,13 @@ Tests that read `dist/` stop with "stale build" until you run `pnpm build`.
    on `main` is refused.
    Pre-releases (`vX.Y.Z-rc.1`) publish under the npm `next` tag.
 
-The `Release` workflow then runs `scripts/release.sh`: it publishes to npm,
-waits for the registry, creates the GitHub Release, and moves the major tag
-(`v0`, `v1`, ...) that the docs tell Action users to pin. Every step is safe to
+The `Release` workflow then builds, tests and packs the scanner in a job
+with no publish credentials, and hands the tarball to a second job that
+installs nothing and runs `scripts/release.sh`. That script publishes the
+tarball to the public npm registry (`https://registry.npmjs.org/`, pinned
+in `publishConfig` and on every npm call, whatever an `.npmrc` says), waits
+for the registry, creates the GitHub Release, and moves the major tag (`v0`,
+`v1`, ...) that the docs tell Action users to pin. Every step is safe to
 re-run: if a run fails part-way, re-run it and it finishes what is missing.
 Afterwards `scripts/release-e2e.sh` checks the published package end to end.
 
@@ -65,8 +70,9 @@ npm trusted publishing (no token in the repo) is set up per package on
 npmjs.com. Configure it with workflow `release.yml` and environment `npm`,
 and allow direct `npm publish`. If npm does not let you add a trusted
 publisher before the package exists, publish the first version once by hand
-from `packages/scanner` (`npm publish --access public`, with 2FA), then add
-the trusted publisher so later tags publish from CI.
+from `packages/scanner` (`npm publish`, with 2FA; `npm publish --dry-run`
+first should say "Publishing to https://registry.npmjs.org/"), then add the
+trusted publisher so later tags publish from CI.
 
 ### GitHub Marketplace
 

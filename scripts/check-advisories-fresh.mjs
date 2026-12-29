@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// A5: warn (never fail) when the bundled advisory snapshot is older than 30 days.
+// Warn (never fail) when the bundled advisory snapshot is older than 30 days.
 import { readFileSync } from "node:fs";
 const snap = JSON.parse(
   readFileSync(new URL("../packages/scanner/src/data/advisories.json", import.meta.url), "utf8"),

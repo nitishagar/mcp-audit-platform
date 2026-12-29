@@ -107,7 +107,7 @@ function runAction(
 }
 
 /** A stand-in npx that records its argv, and can write the files the scanner would. */
-function stubNpx(opts: { summaryBytes?: number; emptySarif?: boolean } = {}): {
+function stubNpx(opts: { summaryBytes?: number; emptySarif?: boolean; exitCode?: number } = {}): {
   dir: string;
   argvFile: string;
 } {
@@ -116,6 +116,9 @@ function stubNpx(opts: { summaryBytes?: number; emptySarif?: boolean } = {}): {
   const findOutDir = `out=""; prev=""; for a in "$@"; do [ "$prev" = --out-dir ] && out="$a"; prev="$a"; done`;
   let writeFiles = "exit 0";
   if (opts.emptySarif) writeFiles = `${findOutDir}\n: > "$out/audit.sarif"`;
+  if (opts.exitCode !== undefined) {
+    writeFiles = `${findOutDir}\nprintf '{"version":"2.1.0","runs":[]}' > "$out/audit.sarif"\nexit ${opts.exitCode}`;
+  }
   if (opts.summaryBytes) {
     writeFiles = `${findOutDir}
 printf '{"version":"2.1.0","runs":[]}' > "$out/audit.sarif"
@@ -202,6 +205,27 @@ describe("action scan step: config input", () => {
     expect(audit.sources).toHaveLength(3);
   }, 60_000);
 
+  it("uses a line that names an existing file as is, even with glob characters", () => {
+    writeFileSync(join(workspace, "conf[1].json"), "{}");
+    writeFileSync(join(workspace, "conf1.json"), "{}");
+    const npx = stubNpx();
+    runAction({ config: "conf[1].json\nglob/[cv]*.json" }, { pathPrefix: npx.dir });
+    const argv = readFileSync(npx.argvFile, "utf8").split("\n");
+    expect(argv.slice(4, 8)).toEqual([
+      "scan",
+      "conf[1].json",
+      "glob/clean.json",
+      "glob/vulnerable.json",
+    ]);
+  }, 60_000);
+
+  it("accepts a version given as a file: path relative to the workspace", () => {
+    copyFileSync(spec.slice("file:".length), join(workspace, "local-scanner.tgz"));
+    const r = runAction({ config: "clean.json", version: "file:local-scanner.tgz" });
+    expect(r.status, r.stdout).toBe(0);
+    expect(r.outputs["exit-code"]).toBe("0");
+  }, 60_000);
+
   it("accepts a path with spaces", () => {
     mkdirSync(join(workspace, "with space"), { recursive: true });
     copyFileSync(join(workspace, "clean.json"), join(workspace, "with space", "mcp.json"));
@@ -271,6 +295,15 @@ describe("action scan step: no result is never clean", () => {
     },
     60_000,
   );
+
+  it("treats a scanner that was killed as no result, even with a SARIF file", () => {
+    const npx = stubNpx({ exitCode: 137 });
+    const r = runAction({ config: "clean.json" }, { pathPrefix: npx.dir });
+    expect(r.status).toBe(2);
+    expect(r.outputs["exit-code"]).toBe("2");
+    expect(r.outputs["sarif-file"]).toBeUndefined();
+    expect(r.stdout).toContain("::error::mcp-audit stopped unexpectedly (exit 137)");
+  }, 60_000);
 
   it("reports exit 2 with no SARIF on a CLI usage error", () => {
     const r = runAction({ config: "clean.json", "fail-on": "bogus" });

@@ -71,7 +71,7 @@ const scannerMajor = scannerVersion.split(".")[0];
 
 // Step 2: tiers + sample into template.
 const tiers = JSON.parse(readFileSync(resolve(siteRoot, "src/tiers.json"), "utf8"));
-// I11: every deliverable string must have a mechanism entry in promises.json,
+// Every deliverable string must have a mechanism entry in promises.json,
 // and every tier must carry a CTA — a promise without a mechanism fails the build.
 const promises = JSON.parse(readFileSync(resolve(siteRoot, "promises.json"), "utf8"));
 for (const tier of tiers) {
@@ -207,7 +207,7 @@ await esbuild.build({
   logLevel: "silent",
 });
 
-// Report sample: full standalone A6 report of the vulnerable fixture.
+// Report sample: the full standalone HTML report of the vulnerable fixture.
 const sampleReport = execFileSync(
   "node",
   [cli, "report", resolve(siteRoot, "sample.json"), "--format", "html"],

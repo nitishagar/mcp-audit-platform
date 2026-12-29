@@ -57,7 +57,7 @@ describe("normalization", () => {
     expect(JSON.stringify(s.args)).toContain("@modelcontextprotocol/server-filesystem@2.3.0");
   });
 
-  it("windsurf serverUrl → url + http; headers carried; type omitted (R5)", () => {
+  it("windsurf serverUrl → url + http; headers carried; type omitted", () => {
     const { config } = normalizeFile(windsurf, "windsurf");
     const s = config.servers[0];
     if (!s) throw new Error("no servers");
@@ -204,7 +204,7 @@ describe("loadConfigAny", () => {
   });
 });
 
-describe("A1 red-team fixes", () => {
+describe("adapter edge cases", () => {
   it("mixed ~/.claude.json auto-detect audits BOTH top-level and project scopes", () => {
     const loaded = loadConfigAny(claudeCodeTmp(), 2 * 1024 * 1024);
     if (!("loaded" in loaded)) throw new Error("load failed");

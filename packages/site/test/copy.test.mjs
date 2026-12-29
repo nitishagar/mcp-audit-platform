@@ -55,7 +55,7 @@ describe("C3/C6 site content", () => {
     for (const id of checkIds) expect(pages, id).toContain(`${id}.html`);
   });
 
-  it("docs/changelog pages are themed; report-sample carries the A6 pack", () => {
+  it("docs/changelog pages are themed; report-sample carries the full report", () => {
     for (const f of ["docs.html", "changelog.html"]) {
       const html = readFileSync(resolve(distDir, f), "utf8");
       expect(html, f).toContain("tokens.css");
@@ -103,7 +103,7 @@ describe("C3/C6 site content", () => {
   });
 });
 
-describe("C2: tier CTAs, I11 promises, security headers", () => {
+describe("tier CTAs, deliverable promises, security headers", () => {
   const tiers = JSON.parse(readFileSync(resolve(here, "../src/tiers.json"), "utf8"));
   const promises = JSON.parse(readFileSync(resolve(here, "../promises.json"), "utf8"));
 

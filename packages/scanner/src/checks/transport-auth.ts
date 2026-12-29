@@ -107,7 +107,7 @@ export const localhostBindingCheck: Check = {
 };
 
 /**
- * A2 AUTH-03: Origin validation is a SERVER-side property, never visible in
+ * AUTH-03: Origin validation is a SERVER-side property, never visible in
  * a client config — absence of the native field is coverage-unassessable
  * (stop failing every remote server, plan E3). CVE ref stays (informational).
  */
@@ -150,7 +150,7 @@ export const originValidationCheck: Check = {
 };
 
 /**
- * A2 AUTH-04 (new): a remote server reached over plain http:// to a
+ * AUTH-04: a remote server reached over plain http:// to a
  * non-loopback host sends credentials in cleartext.
  */
 const LOOPBACK = /^(localhost|127\.0\.0\.1|\[::1\]|::1|0\.0\.0\.0)(:\d+)?$/i;

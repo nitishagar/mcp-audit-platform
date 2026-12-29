@@ -59,7 +59,7 @@ const VERSION = (() => {
   }
 })();
 
-/** --help is rendered from the option table (I6: docs cannot drift). */
+/** --help is rendered from the option table, so the docs cannot drift. */
 export const HELP = renderHelp(VERSION);
 
 /** Thrown by parseArgs for flag/usage problems; run() maps it to exit 2. */
@@ -81,7 +81,7 @@ export function fail(msg: string): void {
 }
 
 /**
- * Map async stdout errors onto the I2 order. A closed reader (EPIPE) keeps
+ * Map async stdout errors onto the exit-code order. A closed reader (EPIPE) keeps
  * the run's computed code with no stack; any other write error is exit 2.
  * Shared by bin.ts and the dist/cli.js back-compat launcher.
  */
@@ -312,7 +312,7 @@ function baseResult(checks: AuditResult["checks"], warnings: string[]): AuditRes
   };
 }
 
-/** A4: audit every well-known client config in one deterministic run. */
+/** Audit every well-known client config in one deterministic run. */
 function runDiscover(options: Options): number {
   // Suppressions load first: any error exits 2 before any output.
   let supp: { set: SuppressionSet; warnings: string[] } | null = null;
@@ -325,10 +325,10 @@ function runDiscover(options: Options): number {
     supp = loaded;
   }
   const d = discoverConfigs(options.maxBytes);
-  // M-3 decision: zero configs found (no files, no warnings) is "nothing to
+  // Zero configs found (no files, no warnings) is "nothing to
   // audit" — not_applicable + exit 0, so --discover cannot fail a CI build on
   // an empty runner. Files PRESENT but unreadable still carry warnings and
-  // keep the input-unassessable exit 2 (the A1 residual guard).
+  // keep the input-unassessable exit 2.
   const zeroFound = d.config.servers.length === 0 && d.warnings.length === 0;
   let result: AuditResult;
   if (zeroFound) {
@@ -444,7 +444,7 @@ function runSingle(configPath: string, options: Options): number {
 
   if (options.format === "all") {
     try {
-      // I4: the source path lands in exported artifacts, so it gets the same
+      // The source path lands in exported artifacts, so it gets the same
       // redaction as every other output string.
       writeAll(options.outDir, result, redactString(configPath));
     } catch (err) {
@@ -734,7 +734,7 @@ function runBaseline(configPaths: string[], options: Options): number {
   return 0;
 }
 
-/** A6: re-render a saved audit.json (the Snapshot fulfilment path). */
+/** Re-render a saved audit.json (for example, when a reviewer works from it). */
 function runReport(auditPath: string, options: Options): number {
   const formatValues = specFor("--format").values as readonly string[];
   if (!formatValues.includes(options.format)) {

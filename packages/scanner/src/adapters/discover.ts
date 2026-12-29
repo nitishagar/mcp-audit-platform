@@ -27,7 +27,7 @@ import type { MergeFile } from "../merge.js";
  * Discovery: a read-only scan of the well-known client config
  * paths. Missing files are skipped silently; unreadable ones surface as
  * warnings (path only, never content). Paths verified against vendor docs
- * in research R5 — notably Claude Desktop has NO documented Linux path.
+ * in each client's docs; notably, Claude Desktop has NO documented Linux path.
  */
 export interface DiscoveredFile {
   path: string;
@@ -72,7 +72,7 @@ export function wellKnownPaths(roots: DiscoverRoots = discoveryRoots()): Discove
       "claude-desktop",
     );
   }
-  // Deterministic regardless of filesystem enumeration order (plan A4).
+  // Deterministic regardless of filesystem enumeration order.
   return paths.sort((a, b) => cmp(a.path, b.path));
 }
 
@@ -100,7 +100,7 @@ function readOne(
     }
   | { warning: string }
   | null {
-  if (!existsSync(file.path)) return null; // missing = silent skip (plan A4)
+  if (!existsSync(file.path)) return null; // missing = silent skip
   // The guarded reader lstats (no symlink following), refuses symlinks and
   // FIFOs, and enforces the cap — its errors become warnings.
   const loaded = readJsonFile(file.path, maxBytes);
@@ -175,7 +175,7 @@ export function discoverConfigs(
       });
     }
   }
-  // Canonical order: by source file, then pointer base (determinism, plan A4).
+  // Canonical order: by source file, then pointer base, so runs are deterministic.
   servers.sort(
     (a, b) =>
       cmp(

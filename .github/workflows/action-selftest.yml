@@ -85,3 +85,14 @@ jobs:
           test -s "$VULN_SARIF"
           test "$CLEAN_OUTCOME" = success
           test "$CLEAN_CODE" = 0
+
+      # The vulnerable step may fail by design, which would hide a failed
+      # upload, so check that code scanning really received this commit's SARIF.
+      - name: The SARIF reached code scanning (main only)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          count=$(gh api "repos/$GITHUB_REPOSITORY/code-scanning/analyses?ref=$GITHUB_REF&per_page=20" \
+            --jq "[.[] | select(.commit_sha == \"$GITHUB_SHA\" and .tool.name == \"mcp-audit\")] | length")
+          test "$count" -gt 0

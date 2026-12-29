@@ -4,7 +4,7 @@ import { CLIENT_FORMATS } from "./types.js";
 
 /**
  * Transport normalization: `type` if present (streamable-http →
- * http), else a URL key → http, else a launch command → stdio. R5 verified:
+ * http), else a URL key → http, else a launch command → stdio. Per the clients' docs:
  * Cursor/Windsurf omit `type` on remote entries; Claude Code requires it
  * there — we classify by what the file shows, never guess beyond it.
  */
@@ -29,7 +29,7 @@ interface RawEntry {
 }
 
 /**
- * I4: a present-but-unrecognised transport type is flagged, never silently
+ * A present-but-unrecognised transport type is flagged, never silently
  * passed. The whole warning string is redacted (the pointer base carries the
  * server name, and for Claude Code the project path). Verdicts are unchanged:
  * the entry is still audited by its command/url shape.
@@ -47,7 +47,7 @@ function warnUnknownTransport(raw: RawEntry, warnings: string[]): void {
 
 /**
  * Normalize one mcpServers/servers-style entry (the shape family shared by
- * Claude Desktop, Claude Code, Cursor, and Windsurf per R5). Keys it reads:
+ * Claude Desktop, Claude Code, Cursor, and Windsurf). Keys it reads:
  * type/command/args/env/url/serverUrl/headers/tools. Everything else in the
  * entry is carried through untouched so checks can see it, but adapters
  * never echo unknown keys into findings.

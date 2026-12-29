@@ -20,7 +20,7 @@ function silence() {
   vi.spyOn(process.stdout, "write").mockImplementation(() => true);
 }
 
-/** Seed fake client configs into a fake HOME (plan A4 test shape). */
+/** Seed fake client configs into a fake HOME. */
 function seed(files: Record<string, unknown>): string {
   for (const [rel, body] of Object.entries(files)) {
     const path = join(HOME, rel);
@@ -257,7 +257,7 @@ describe("zero-server files of every format", () => {
       expect(parsed.checks.length).toBeGreaterThan(0);
       expect(parsed.sources).toHaveLength(1);
       expect(parsed.sources[0]?.servers).toBe(0);
-      // The zero-found contract: nothing to audit, with the notice (M-3).
+      // The zero-found contract: nothing to audit, with the notice.
       expect(parsed.warnings).toEqual(["no client configs found on this machine"]);
     });
   }
@@ -310,7 +310,7 @@ describe("zero-server files of every format", () => {
   });
 });
 
-describe("--discover zero-found semantics (M-3 decision)", () => {
+describe("--discover zero-found semantics", () => {
   it("an empty machine (no files, no warnings) is not_applicable + exit 0", () => {
     silence();
     const emptyHome = mkdtempSync(join(tmpdir(), "discover-empty-"));
@@ -334,7 +334,7 @@ describe("--discover zero-found semantics (M-3 decision)", () => {
     expect(parsed.sources).toEqual([]);
   });
 
-  it("files present but unreadable still exit 2 (the A1 residual guard)", () => {
+  it("files present but unreadable still exit 2", () => {
     silence();
     const base = mkdtempSync(join(tmpdir(), "discover-broken-"));
     writeFileSync(join(base, ".claude.json"), "not json {");

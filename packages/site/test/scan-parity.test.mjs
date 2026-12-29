@@ -182,7 +182,7 @@ describe("browser/CLI parity oracle", () => {
     expect(f?.id).toMatch(/^[0-9a-f]{12}$/);
   });
 
-  it("the bundle makes no network calls (CSP I10)", () => {
+  it("the bundle makes no network calls (CSP)", () => {
     for (const banned of ["fetch(", "XMLHttpRequest", "sendBeacon", "node:fs", "node:crypto"]) {
       expect(bundle.includes(banned), banned).toBe(false);
     }

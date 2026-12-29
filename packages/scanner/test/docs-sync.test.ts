@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -68,6 +69,28 @@ describe("public docs and repo config agree with what runs", () => {
       const hits = text.split("\n").filter((line) => JARGON.test(line));
       expect(hits, doc).toEqual([]);
     }
+  });
+
+  it("tracked code, tests, scripts and workflows carry no internal planning references", () => {
+    // Also the shorthand of old review notes ("red-team round 2", "R5", "M1 path").
+    const NOTES =
+      /\bR5\b|red-team (?:fix|round|residual|Medium|Low|lesson)|\bround [0-9]\b|\bM[0-9] path\b/;
+    const files = execFileSync(
+      "git",
+      ["ls-files", "*.ts", "*.mjs", "*.js", "*.sh", "*.yml", "*.yaml", "*.html", "*.css"],
+      { cwd: repoRoot, encoding: "utf8" },
+    )
+      .split("\n")
+      .filter((f) => f && !/(^|\/)(dist|fixtures|vendor)\//.test(f))
+      // This file spells the patterns out; site/promises.json is data, not a comment.
+      .filter((f) => f !== "packages/scanner/test/docs-sync.test.ts");
+    expect(files.length).toBeGreaterThan(50);
+    const hits = files.flatMap((f) =>
+      read(f)
+        .split("\n")
+        .flatMap((line, i) => (JARGON.test(line) || NOTES.test(line) ? [`${f}:${i + 1}`] : [])),
+    );
+    expect(hits).toEqual([]);
   });
 
   it("SECURITY.md points reporters at private vulnerability reporting", () => {

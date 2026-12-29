@@ -91,7 +91,7 @@ describe("HTML report", () => {
   });
 });
 
-describe("A6 red-team: report re-render trust boundary", () => {
+describe("report re-render trust boundary", () => {
   it("a hostile audit.json with canary details is re-redacted in the HTML", () => {
     const hostile = {
       tool: "mcp-audit",
