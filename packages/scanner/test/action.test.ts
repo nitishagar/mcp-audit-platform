@@ -333,7 +333,11 @@ describe("action scan step: argv", () => {
 });
 
 describe("action.yml metadata", () => {
-  const BANNED = ["penetration test", "pentest", "exploit", "guarantee secure", "certified"];
+  // The banned words come from copy-guard itself, so this file never spells them out.
+  const guard = readFileSync(join(repoRoot, "scripts", "copy-guard.sh"), "utf8");
+  const BANNED = [...(/^BANNED=\((.*)\)$/m.exec(guard)?.[1] ?? "").matchAll(/'([^']+)'/g)].map(
+    (m) => m[1] ?? "",
+  );
   const COLOURS = [
     "white",
     "black",
@@ -356,6 +360,7 @@ describe("action.yml metadata", () => {
       .join(" ");
     expect(description.length).toBeGreaterThan(20);
     expect(description.length).toBeLessThanOrEqual(125);
+    expect(BANNED.length).toBeGreaterThan(0);
     for (const word of BANNED) expect(description.toLowerCase()).not.toContain(word);
     expect(actionYml).toMatch(/^ {2}icon: shield$/m);
     const colour = /^ {2}color: (\S+)$/m.exec(actionYml)?.[1];
