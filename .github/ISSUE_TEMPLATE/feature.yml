@@ -1,0 +1,23 @@
+name: Feature request
+description: Suggest a check, client, output format or Action input.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the situation, not the solution yet.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example config (redacted)
+      description: A minimal config that shows the case. Replace every secret value.
+      render: json

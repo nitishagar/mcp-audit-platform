@@ -65,7 +65,7 @@ project root (tests, CI dry-runs).
 `--max-bytes` sets the per-file read cap (default 2097152); files over the
 cap, symlinks, and non-regular files are refused without reading them.
 
-## Supported inputs (A1)
+## Supported inputs
 
 The scanner auto-detects the input format; `--client <format>` overrides
 (mismatch is a clean exit 2, never a guess). Findings point at the
@@ -180,7 +180,7 @@ scanner from source instead (clone + `pnpm build`, then
 
 ## Report subcommand
 
-Re-render a saved audit.json (the Snapshot fulfilment path):
+Re-render a saved audit.json, for example when a reviewer works from the saved result:
 
 ```sh
 mcp-audit report audit.json --format html > report.html

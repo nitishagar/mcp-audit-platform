@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -41,9 +41,54 @@ describe("docs track the parser (I6)", () => {
     for (const s of ["html", "mcp-servers", "--strict", "--max-bytes", "--discover"]) {
       expect(HELP, s).toContain(s);
     }
-    // Pinned consumers: release.yml greps "static MCP"; the disclaimer test
-    // pins "Static analysis only".
+    // Pinned consumers: scripts/release.sh looks for "static MCP"; the
+    // disclaimer test pins "Static analysis only".
     expect(HELP).toContain("static MCP");
     expect(HELP).toContain("Static analysis only");
+  });
+});
+
+const repoRoot = resolve(here, "../../..");
+const read = (rel: string): string => readFileSync(resolve(repoRoot, rel), "utf8");
+
+describe("public docs and repo config agree with what runs", () => {
+  // Internal planning references (plan sections, invariant and step tags)
+  // mean nothing to readers. Check IDs such as INV-02 do not match.
+  const JARGON =
+    /PLAN-PRODUCT-COMPLETE|plan §|R5 §|§9\.|\((I|A|B|C|D|M|P|T|S|Q)[0-9]+[a-z]?\)|\((I|A)[0-9]+[a-z]?[,/ ]|\b(M|D|B|C)-[0-9]+\b|\bT[1-3]\b|\bA[0-6][a-z]?\b|\bI[0-9]{1,2}\b/;
+
+  it("public docs carry no internal planning references", () => {
+    for (const doc of [
+      "README.md",
+      "packages/scanner/README.md",
+      "SECURITY.md",
+      "CONTRIBUTING.md",
+    ]) {
+      const hits = read(doc)
+        .split("\n")
+        .filter((line) => JARGON.test(line));
+      expect(hits, doc).toEqual([]);
+    }
+  });
+
+  it("SECURITY.md points reporters at private vulnerability reporting", () => {
+    expect(read("SECURITY.md")).toContain("Report a vulnerability");
+  });
+
+  it("every required branch-protection check is a job that runs on pull requests", () => {
+    const contexts = JSON.parse(
+      /"contexts": (\[[^\]]*\])/.exec(read("docs/BRANCH_PROTECTION.md"))?.[1] ?? "[]",
+    ) as string[];
+    expect(contexts.length).toBeGreaterThan(0);
+    const prJobs = new Set<string>();
+    const dir = resolve(repoRoot, ".github", "workflows");
+    for (const file of readdirSync(dir)) {
+      const wf = readFileSync(resolve(dir, file), "utf8");
+      const on = /^on:\n((?: .*\n|\n)*)/m.exec(wf)?.[1] ?? "";
+      if (!/^ {2}pull_request:/m.test(on)) continue;
+      const jobs = /^jobs:\n([\s\S]*)/m.exec(wf)?.[1] ?? "";
+      for (const m of jobs.matchAll(/^ {2}([A-Za-z0-9_-]+):$/gm)) prJobs.add(m[1] ?? "");
+    }
+    for (const c of contexts) expect([...prJobs], c).toContain(c);
   });
 });

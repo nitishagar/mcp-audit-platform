@@ -3,6 +3,8 @@ name: CodeQL
 on:
   push:
     branches: [main]
+  # Also on PRs, so branch protection can require the analyze check.
+  pull_request:
   schedule:
     - cron: "17 4 * * 1"
 
