@@ -4,7 +4,7 @@ import { serverLabel } from "./types.js";
 /**
  * LOG-01: audit logging is a SERVER-side property. A client config can
  * never show it, so absence of the native field is coverage-unassessable —
- * failing every client-configured server was an invented verdict (plan E3).
+ * failing every client-configured server would be an invented verdict.
  * An explicit native `auditLog: false` is evidence, and fails.
  */
 export const auditLogCheck: Check = {

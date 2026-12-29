@@ -109,7 +109,7 @@ export const localhostBindingCheck: Check = {
 /**
  * AUTH-03: Origin validation is a SERVER-side property, never visible in
  * a client config — absence of the native field is coverage-unassessable
- * (stop failing every remote server, plan E3). CVE ref stays (informational).
+ * (it must not fail every remote server). The CVE ref stays, as information.
  */
 export const originValidationCheck: Check = {
   id: "AUTH-03",

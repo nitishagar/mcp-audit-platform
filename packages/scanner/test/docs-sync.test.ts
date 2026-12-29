@@ -74,7 +74,7 @@ describe("public docs and repo config agree with what runs", () => {
   it("tracked code, tests, scripts and workflows carry no internal planning references", () => {
     // Also the shorthand of old review notes ("red-team round 2", "R5", "M1 path").
     const NOTES =
-      /\bR5\b|red-team (?:fix|round|residual|Medium|Low|lesson)|\bround [0-9]\b|\bM[0-9] path\b/;
+      /\bR5\b|red-team (?:fix|round|residual|Medium|Low|lesson)|\bround [0-9]\b|\bM[0-9] path\b|\bplan [A-Z][0-9]+\b/;
     const files = execFileSync(
       "git",
       ["ls-files", "*.ts", "*.mjs", "*.js", "*.sh", "*.yml", "*.yaml", "*.html", "*.css"],
