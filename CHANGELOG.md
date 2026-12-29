@@ -67,5 +67,9 @@ SemVer. Release tags live on GitHub Releases (see `.github/workflows/release.yml
 
 ### Security
 - The npm package ships the MIT LICENSE file.
+- The Action installs the scanner with an empty npm prefix, so a scanned
+  checkout's `.npmrc` or `node_modules` can't swap in another scanner, and
+  pauses workflow commands while the scanner prints config text.
+- Releases are refused for tags whose commit is not on `main`.
 - MIT LICENSE added; redaction hardened across adapters, HTML report, and
   the report re-render trust boundary.

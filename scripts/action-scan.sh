@@ -88,11 +88,22 @@ args+=(--fail-on "$fail_on")
 [ "$strict" = false ] || args+=(--strict)
 
 # A fresh directory per run, so two runs in one job never share files.
-out_dir=$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/mcp-audit.XXXXXX")
+run_dir=$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/mcp-audit.XXXXXX")
+out_dir="$run_dir/results"
+# npm reads .npmrc and node_modules from its prefix, and by default that is the
+# caller's checkout, so a scanned pull request could swap in its own scanner.
+# An empty prefix keeps npm out of the checkout; the scan still runs here.
+npm_prefix="$run_dir/npm"
+mkdir -p "$out_dir" "$npm_prefix"
 args+=(--format all --out-dir "$out_dir")
 
+# The scanner echoes config text (server names, paths). Pause workflow
+# commands while it runs, so a crafted config can't forge annotations.
+stop_token="mcp-audit-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
+echo "::stop-commands::$stop_token"
 code=0
-npx --yes "mcp-audit-scanner@$version" "${args[@]}" || code=$?
+npx --yes --prefix "$npm_prefix" "mcp-audit-scanner@$version" "${args[@]}" || code=$?
+echo "::$stop_token::"
 
 sarif="$out_dir/audit.sarif"
 [ -s "$sarif" ] ||

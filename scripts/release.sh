@@ -14,6 +14,13 @@ if [ "$tag" != "v$manifest" ]; then
   echo "::error::tag $tag does not match packages/scanner/package.json version $manifest"
   exit 1
 fi
+# Only commits on main get released, so a tag on a stray branch can't publish
+# or move the major tag every @v<major> caller runs.
+git fetch --quiet origin main
+if ! git merge-base --is-ancestor "${GITHUB_SHA:?GITHUB_SHA is not set}" FETCH_HEAD; then
+  echo "::error::$tag points at a commit that is not on main"
+  exit 1
+fi
 case "$version" in
   *-*) prerelease=true ;;
   *) prerelease=false ;;
@@ -73,5 +80,5 @@ if [ "$highest" != "$version" ]; then
   echo "$major stays: v$highest is newer than $tag"
   exit 0
 fi
-git tag -f "$major" "${GITHUB_SHA:?GITHUB_SHA is not set}"
+git tag -f "$major" "$GITHUB_SHA"
 git push -f origin "refs/tags/$major"

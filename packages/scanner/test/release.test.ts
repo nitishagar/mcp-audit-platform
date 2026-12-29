@@ -101,6 +101,7 @@ prev=""; for a in "$@"; do [ "$prev" = --notes-file ] && echo "notes: $(cat "$a"
     "git",
     `case "$1" in
   fetch) ;;
+  merge-base) [ "$STUB_ON_MAIN" != 0 ] ;;
   tag) if [ "$2" = -l ]; then printf '%s\\n' $STUB_TAGS; else echo "git $*" >> "$STUB_LOG"; fi ;;
   *) echo "git $*" >> "$STUB_LOG" ;;
 esac`,
@@ -115,6 +116,7 @@ interface Scenario {
   releaseExists?: boolean;
   npxFailures?: number;
   tags?: string[];
+  onMain?: boolean;
 }
 
 /** Runs release.sh in a scratch layout; returns the exit code and the stub call log. */
@@ -155,6 +157,7 @@ function release(s: Scenario) {
       STUB_RELEASE_EXISTS: s.releaseExists ? "1" : "0",
       STUB_NPX_FAILURES: String(s.npxFailures ?? 0),
       STUB_TAGS: (s.tags ?? [s.tag]).join(" "),
+      STUB_ON_MAIN: s.onMain === false ? "0" : "1",
     },
   });
   return {
@@ -206,6 +209,13 @@ describe("release.sh", () => {
     const r = release({ tag: "v9.9.9", version: "0.1.0" });
     expect(r.status).toBe(1);
     expect(r.output).toContain("tag v9.9.9 does not match");
+    expect(r.calls).toEqual([]);
+  });
+
+  it("refuses a tag whose commit is not on main, before publishing", () => {
+    const r = release({ tag: "v0.1.0", version: "0.1.0", onMain: false });
+    expect(r.status).toBe(1);
+    expect(r.output).toContain("v0.1.0 points at a commit that is not on main");
     expect(r.calls).toEqual([]);
   });
 

@@ -48,7 +48,9 @@ Tests that read `dist/` stop with "stale build" until you run `pnpm build`.
 2. Rename `## [Unreleased]` in `CHANGELOG.md` to `## [X.Y.Z] - YYYY-MM-DD`
    and start a fresh `## [Unreleased]` above it. The release reads its notes
    from that section and refuses to publish without it.
-3. Commit, then push the tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+3. Merge to `main`, then tag that commit and push the tag:
+   `git tag vX.Y.Z && git push origin vX.Y.Z`. A tag on a commit that is not
+   on `main` is refused.
    Pre-releases (`vX.Y.Z-rc.1`) publish under the npm `next` tag.
 
 The `Release` workflow then runs `scripts/release.sh`: it publishes to npm,

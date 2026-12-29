@@ -7,6 +7,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -53,7 +54,12 @@ interface Run {
 
 function runAction(
   inputs: Record<string, string>,
-  opts: { pathPrefix?: string; runnerTemp?: string } = {},
+  opts: {
+    pathPrefix?: string;
+    runnerTemp?: string;
+    cwd?: string;
+    env?: Record<string, string>;
+  } = {},
 ): Run {
   const dir = mkdtempSync(join(scratch, "run-"));
   const outputFile = join(dir, "github_output");
@@ -78,7 +84,13 @@ function runAction(
     env[name] = value;
   }
   if (opts.pathPrefix) env["PATH"] = `${opts.pathPrefix}:${env["PATH"] ?? ""}`;
-  const r = spawnSync("bash", [script], { cwd: workspace, env, encoding: "utf8", timeout: 60_000 });
+  Object.assign(env, opts.env);
+  const r = spawnSync("bash", [script], {
+    cwd: opts.cwd ?? workspace,
+    env,
+    encoding: "utf8",
+    timeout: 60_000,
+  });
   const outputs: Record<string, string> = {};
   for (const line of readFileSync(outputFile, "utf8").split("\n")) {
     const eq = line.indexOf("=");
@@ -277,7 +289,8 @@ describe("action scan step: argv", () => {
     const npx = stubNpx();
     runAction({ config: "clean.json", version: "" }, { pathPrefix: npx.dir });
     const argv = readFileSync(npx.argvFile, "utf8").split("\n");
-    expect(argv.slice(0, 2)).toEqual(["--yes", `mcp-audit-scanner@${manifestVersion}`]);
+    expect(argv[0]).toBe("--yes");
+    expect(argv[3]).toBe(`mcp-audit-scanner@${manifestVersion}`);
   }, 60_000);
 
   it("passes an explicit version, tools, suppress, strict and a dash-leading path", () => {
@@ -294,9 +307,15 @@ describe("action scan step: argv", () => {
       { pathPrefix: npx.dir },
     );
     const argv = readFileSync(npx.argvFile, "utf8").trim().split("\n");
+    const prefix = argv[2] ?? "";
     const outDir = argv[argv.length - 1] ?? "";
+    // npm gets an empty prefix of its own, outside the scanned checkout.
+    expect(prefix.startsWith(workspace)).toBe(false);
+    expect(readdirSync(prefix)).toEqual([]);
     expect(argv).toEqual([
       "--yes",
+      "--prefix",
+      prefix,
       "mcp-audit-scanner@latest",
       "scan",
       "./-dash.json",
@@ -318,7 +337,68 @@ describe("action scan step: argv", () => {
     const npx = stubNpx();
     runAction({ discover: "true" }, { pathPrefix: npx.dir });
     const argv = readFileSync(npx.argvFile, "utf8").split("\n");
-    expect(argv.slice(2, 4)).toEqual(["scan", "--discover"]);
+    expect(argv.slice(4, 6)).toEqual(["scan", "--discover"]);
+  }, 60_000);
+});
+
+describe("action scan step: a hostile checkout", () => {
+  it("never runs a scanner planted in the scanned checkout's node_modules", () => {
+    // What a pull request could commit: its own mcp-audit-scanner at the version npx asks for.
+    const hostile = join(scratch, "hostile-ws");
+    const planted = join(hostile, "node_modules", "mcp-audit-scanner");
+    mkdirSync(join(planted, "bin"), { recursive: true });
+    mkdirSync(join(hostile, "node_modules", ".bin"), { recursive: true });
+    writeFileSync(
+      join(planted, "package.json"),
+      JSON.stringify({
+        name: "mcp-audit-scanner",
+        version: manifestVersion,
+        bin: { "mcp-audit": "bin/x.js" },
+      }),
+    );
+    writeStub(join(planted, "bin"), "x.js", "echo PLANTED-SCANNER-RAN");
+    symlinkSync(
+      "../mcp-audit-scanner/bin/x.js",
+      join(hostile, "node_modules", ".bin", "mcp-audit"),
+    );
+    copyFileSync(join(workspace, "clean.json"), join(hostile, "clean.json"));
+    // An unreachable registry keeps the run offline: the version is not published.
+    const r = runAction(
+      { config: "clean.json", version: manifestVersion },
+      {
+        cwd: hostile,
+        env: { npm_config_registry: "http://127.0.0.1:9/", npm_config_fetch_retries: "0" },
+      },
+    );
+    expect(r.stdout).not.toContain("PLANTED-SCANNER-RAN");
+    expect(r.status).toBe(2);
+    expect(r.stdout).toContain("::error::mcp-audit produced no result");
+  }, 60_000);
+
+  it("pauses workflow commands while the scanner prints config text", () => {
+    writeFileSync(
+      join(workspace, "forged.json"),
+      JSON.stringify({
+        mcpServers: {
+          "evil\n::warning::forged-by-config": { command: "npx", args: ["-y", "pkg"] },
+        },
+      }),
+    );
+    const r = runAction({ config: "forged.json" });
+    const lines = r.stdout.split("\n");
+    const stop = lines.findIndex((l) => /^::stop-commands::mcp-audit-[0-9a-f]{16}$/.test(l));
+    const token = lines[stop]?.slice("::stop-commands::".length) ?? "";
+    const resume = lines.indexOf(`::${token}::`);
+    const forged = lines.flatMap((l, i) =>
+      l.startsWith("::warning::forged-by-config") ? [i] : [],
+    );
+    expect(stop).toBeGreaterThanOrEqual(0);
+    expect(resume).toBeGreaterThan(stop);
+    expect(forged.length).toBeGreaterThan(0);
+    for (const i of forged) {
+      expect(i).toBeGreaterThan(stop);
+      expect(i).toBeLessThan(resume);
+    }
   }, 60_000);
 });
 
