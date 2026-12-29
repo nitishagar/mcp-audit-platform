@@ -3,7 +3,7 @@ import type { ClientFormat, NormalizedConfig } from "./adapters/types.js";
 import { readJsonFile } from "./core/read-json.js";
 import { redactString } from "./redact.js";
 import { DEFAULT_MAX_BYTES, type AuditResult, type LoadError, validateShape } from "./audit.js";
-import { type McpConfig, type McpServer } from "./schema.js";
+import type { McpConfig, McpServer } from "./schema.js";
 
 export {
   auditConfig,

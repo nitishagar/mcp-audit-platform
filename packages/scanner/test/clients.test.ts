@@ -241,7 +241,7 @@ describe("--tools CLI wiring (A3a red-team)", () => {
     );
     if (!("byServer" in f)) throw new Error("expected byServer shape");
     expect(Object.getPrototypeOf(f.byServer)).toBeNull();
-    expect(Object.prototype.hasOwnProperty.call(f.byServer, "__proto__")).toBe(true);
+    expect(Object.hasOwn(f.byServer, "__proto__")).toBe(true);
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });
 });

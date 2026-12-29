@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { type Dirent, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 /**
@@ -17,7 +17,7 @@ export function assertFreshBuild(pkgDir: string): void {
 
   const newest = (dir: string): number | null => {
     let max: number | null = null;
-    let entries: ReturnType<typeof readdirSync>;
+    let entries: Dirent[];
     try {
       entries = readdirSync(dir, { withFileTypes: true });
     } catch {
@@ -37,7 +37,7 @@ export function assertFreshBuild(pkgDir: string): void {
   };
   const oldest = (dir: string): number | null => {
     let min: number | null = null;
-    let entries: ReturnType<typeof readdirSync>;
+    let entries: Dirent[];
     try {
       entries = readdirSync(dir, { withFileTypes: true });
     } catch {

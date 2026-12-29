@@ -20,8 +20,7 @@ export interface SuppressionSet {
 }
 
 export type ParseSuppressions =
-  | { ok: true; set: SuppressionSet; warnings: string[] }
-  | { ok: false; error: string };
+  { ok: true; set: SuppressionSet; warnings: string[] } | { ok: false; error: string };
 
 const ID_RE = /^[0-9a-f]{12}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;

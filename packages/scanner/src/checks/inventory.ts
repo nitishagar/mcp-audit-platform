@@ -70,7 +70,7 @@ function pyPinned(ref: string): boolean {
 /** docker pin = digest, or an exact numeric tag; movable tags are not pins. */
 function dockerPinned(ref: string): boolean {
   const at = ref.lastIndexOf("@");
-  if (at > 0 && /^[A-Za-z0-9_+.\-]+:[0-9a-fA-F]{32,}$/.test(ref.slice(at + 1))) return true; // digest pin
+  if (at > 0 && /^[A-Za-z0-9_+.-]+:[0-9a-fA-F]{32,}$/.test(ref.slice(at + 1))) return true; // digest pin
   const slash = ref.lastIndexOf("/");
   const colon = ref.lastIndexOf(":");
   if (colon <= slash) return false; // no tag
@@ -83,9 +83,7 @@ function isFlag(arg: string): boolean {
 
 type ImgRef = { index: number; ref: string };
 type RefScan =
-  | { kind: "unpinned"; index: number; ref: string }
-  | { kind: "pinned" }
-  | { kind: "none" };
+  { kind: "unpinned"; index: number; ref: string } | { kind: "pinned" } | { kind: "none" };
 
 /**
  * The FIRST non-flag arg of npx/uvx-style launches is the package spec;

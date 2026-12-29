@@ -15,13 +15,7 @@ export type NormalizedConfig = {
 
 /** Which client file this config came from (drives format quirks). */
 export type ClientFormat =
-  | "claude-desktop"
-  | "claude-code"
-  | "cursor"
-  | "vscode"
-  | "windsurf"
-  | "native"
-  | "mcp-servers";
+  "claude-desktop" | "claude-code" | "cursor" | "vscode" | "windsurf" | "native" | "mcp-servers";
 
 export const CLIENT_FORMATS: readonly ClientFormat[] = [
   "claude-desktop",
