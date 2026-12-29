@@ -1,18 +1,11 @@
 import { spawnSync } from "node:child_process";
-import {
-  chmodSync,
-  copyFileSync,
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { assertFreshBuild } from "./helpers/fresh-build.js";
+import { packScanner } from "./helpers/pack.js";
+import { writeStub } from "./helpers/stub.js";
 
 // The release scripts, run outside GitHub: release.sh in a scratch copy of the
 // repo layout with stub npm/npx/gh/git that log every call, and the e2e
@@ -25,9 +18,13 @@ const scripts = join(repoRoot, "scripts");
 const workflow = readFileSync(join(repoRoot, ".github", "workflows", "release.yml"), "utf8");
 
 let scratch = "";
+let stubBin = "";
 
 beforeAll(() => {
   scratch = mkdtempSync(join(tmpdir(), "release-test-"));
+  stubBin = join(scratch, "stubs");
+  mkdirSync(stubBin);
+  writeReleaseStubs(stubBin);
 });
 
 afterAll(() => {
@@ -37,10 +34,9 @@ afterAll(() => {
 function notes(version: string, changelog: string) {
   const file = join(mkdtempSync(join(scratch, "notes-")), "CHANGELOG.md");
   writeFileSync(file, changelog);
-  const r = spawnSync("node", [join(scripts, "release-notes.mjs"), version, file], {
+  return spawnSync("node", [join(scripts, "release-notes.mjs"), version, file], {
     encoding: "utf8",
   });
-  return { status: r.status, stdout: r.stdout, stderr: r.stderr };
 }
 
 const CHANGELOG = `# Changelog
@@ -78,6 +74,39 @@ describe("release-notes.mjs", () => {
   });
 });
 
+/** Stub npm/npx/gh/git for release.sh: they log calls and act on STUB_* env vars. */
+function writeReleaseStubs(dir: string): void {
+  writeStub(
+    dir,
+    "npm",
+    `if [ "$1" = view ]; then [ "$STUB_PUBLISHED" = 1 ] && echo "$STUB_VERSION"; [ "$STUB_PUBLISHED" = 1 ]; exit; fi
+echo "npm $* (in $(basename "$PWD"))" >> "$STUB_LOG"`,
+  );
+  writeStub(
+    dir,
+    "npx",
+    `n=$(( $(cat "$STUB_COUNTER") + 1 )); echo "$n" > "$STUB_COUNTER"
+[ "$n" -gt "$STUB_NPX_FAILURES" ] || exit 1
+case "\${@: -1}" in --version) echo "mcp-audit $STUB_VERSION" ;; --help) echo "static MCP config audit" ;; esac`,
+  );
+  writeStub(
+    dir,
+    "gh",
+    `if [ "$2" = view ]; then [ "$STUB_RELEASE_EXISTS" = 1 ]; exit; fi
+echo "gh $*" >> "$STUB_LOG"
+prev=""; for a in "$@"; do [ "$prev" = --notes-file ] && echo "notes: $(cat "$a")" >> "$STUB_LOG"; prev="$a"; done`,
+  );
+  writeStub(
+    dir,
+    "git",
+    `case "$1" in
+  fetch) ;;
+  tag) if [ "$2" = -l ]; then printf '%s\\n' $STUB_TAGS; else echo "git $*" >> "$STUB_LOG"; fi ;;
+  *) echo "git $*" >> "$STUB_LOG" ;;
+esac`,
+  );
+}
+
 interface Scenario {
   tag: string;
   version: string;
@@ -106,48 +135,17 @@ function release(s: Scenario) {
     s.changelog ?? `## [${s.version}] - 2027-01-01\n- notes for ${s.version}\n`,
   );
 
-  const bin = join(root, "stubs");
-  mkdirSync(bin);
   const log = join(root, "calls.log");
   const counter = join(root, "npx-count");
   writeFileSync(log, "");
   writeFileSync(counter, "0");
-  const stub = (name: string, body: string) => {
-    writeFileSync(join(bin, name), `#!/usr/bin/env bash\n${body}\n`);
-    chmodSync(join(bin, name), 0o755);
-  };
-  stub(
-    "npm",
-    `if [ "$1" = view ]; then [ "$STUB_PUBLISHED" = 1 ] && echo "$STUB_VERSION"; [ "$STUB_PUBLISHED" = 1 ]; exit; fi
-echo "npm $* (in $(basename "$PWD"))" >> "$STUB_LOG"`,
-  );
-  stub(
-    "npx",
-    `n=$(( $(cat "$STUB_COUNTER") + 1 )); echo "$n" > "$STUB_COUNTER"
-[ "$n" -gt "$STUB_NPX_FAILURES" ] || exit 1
-case "\${@: -1}" in --version) echo "mcp-audit $STUB_VERSION" ;; --help) echo "static MCP config audit" ;; esac`,
-  );
-  stub(
-    "gh",
-    `if [ "$2" = view ]; then [ "$STUB_RELEASE_EXISTS" = 1 ]; exit; fi
-echo "gh $*" >> "$STUB_LOG"
-prev=""; for a in "$@"; do [ "$prev" = --notes-file ] && echo "notes: $(cat "$a")" >> "$STUB_LOG"; prev="$a"; done`,
-  );
-  stub(
-    "git",
-    `case "$1" in
-  fetch) ;;
-  tag) if [ "$2" = -l ]; then printf '%s\\n' $STUB_TAGS; else echo "git $*" >> "$STUB_LOG"; fi ;;
-  *) echo "git $*" >> "$STUB_LOG" ;;
-esac`,
-  );
 
   const r = spawnSync("bash", [join(root, "scripts", "release.sh"), s.tag], {
     encoding: "utf8",
     timeout: 60_000,
     env: {
       ...process.env,
-      PATH: `${bin}:${process.env["PATH"] ?? ""}`,
+      PATH: `${stubBin}:${process.env["PATH"] ?? ""}`,
       GITHUB_SHA: "abc123",
       RELEASE_RETRY_DELAY: "0",
       STUB_LOG: log,
@@ -244,39 +242,39 @@ describe("release.sh", () => {
 });
 
 describe("release-e2e.sh", () => {
+  // Temp dirs and the npm cache stay inside scratch, which afterAll removes.
+  const e2eEnv = () => ({
+    ...process.env,
+    TMPDIR: scratch,
+    npm_config_cache: join(scratch, "npm-cache"),
+    npm_config_update_notifier: "false",
+  });
+
   it("passes against the packed tarball: both configs read, INV-02 fires", () => {
-    assertFreshBuild(pkgDir);
-    const pack = spawnSync("npm", ["pack", "--pack-destination", scratch, "--ignore-scripts"], {
-      cwd: pkgDir,
-      encoding: "utf8",
-    });
-    expect(pack.status, pack.stderr).toBe(0);
-    const tgz = join(scratch, pack.stdout.trim().split("\n").pop()?.trim() ?? "");
+    const tgz = packScanner(pkgDir, scratch);
     const r = spawnSync(
       "bash",
       [join(scripts, "release-e2e.sh"), "npx", "--yes", `mcp-audit-scanner@file:${tgz}`],
-      { encoding: "utf8", timeout: 60_000 },
+      { encoding: "utf8", timeout: 60_000, env: e2eEnv() },
     );
     expect(r.status, `${r.stdout}${r.stderr}`).toBe(0);
     expect(r.stdout).toContain("release e2e OK: 2 sources, INV-02 fail, 4 files");
   }, 60_000);
 
   it("fails for the right reason when INV-02 does not fire", () => {
-    const fake = join(mkdtempSync(join(scratch, "fake-")), "scanner");
-    writeFileSync(
-      fake,
-      `#!/usr/bin/env bash
-out=""; prev=""; for a in "$@"; do [ "$prev" = --out-dir ] && out="$a"; prev="$a"; done
+    const fake = writeStub(
+      mkdtempSync(join(scratch, "fake-")),
+      "scanner",
+      `out=""; prev=""; for a in "$@"; do [ "$prev" = --out-dir ] && out="$a"; prev="$a"; done
 mkdir -p "$out"
 echo '{"sources":[{},{}],"checks":[{"checkId":"INV-02","status":"pass"}]}' > "$out/audit.json"
 for f in audit.sarif summary.md; do echo x > "$out/$f"; done
-echo "Executive summary" > "$out/report.html"
-`,
+echo "Executive summary" > "$out/report.html"`,
     );
-    chmodSync(fake, 0o755);
     const r = spawnSync("bash", [join(scripts, "release-e2e.sh"), fake], {
       encoding: "utf8",
       timeout: 60_000,
+      env: e2eEnv(),
     });
     expect(r.status).toBe(1);
     expect(r.stderr).toContain("INV-02 did not fire on the drifting pins");

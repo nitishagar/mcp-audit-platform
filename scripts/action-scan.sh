@@ -6,13 +6,13 @@
 set -euo pipefail
 
 : "${GITHUB_OUTPUT:?GITHUB_OUTPUT is not set}"
-action_dir="${GITHUB_ACTION_PATH:-$(cd "$(dirname "$0")/.." && pwd)}"
+action_dir=$(cd "$(dirname "$0")/.." && pwd)
 # GitHub caps one step's summary at 1 MiB; leave room for other steps.
 summary_limit=1000000
 
 output() { printf '%s=%s\n' "$1" "$2" >>"$GITHUB_OUTPUT"; }
 
-# Stop without scanning. Exit 2, so nobody mistakes it for a clean run.
+# Stop with exit 2, so nobody mistakes the run for a clean one.
 fail() {
   echo "::error::$1"
   output exit-code 2
@@ -21,15 +21,19 @@ fail() {
 
 lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
 
+check_bool() {
+  case "$2" in
+    true | false) ;;
+    *) fail "input '$1' must be true or false" ;;
+  esac
+}
+
 discover=$(lower "${DISCOVER:-false}")
 strict=$(lower "${STRICT:-false}")
 upload=$(lower "${UPLOAD_SARIF:-false}")
-for pair in "discover=$discover" "strict=$strict" "upload-sarif=$upload"; do
-  case "${pair#*=}" in
-    true | false) ;;
-    *) fail "input '${pair%%=*}' must be true or false" ;;
-  esac
-done
+check_bool discover "$discover"
+check_bool strict "$strict"
+check_bool upload-sarif "$upload"
 fail_on=$(lower "${FAIL_ON:-critical}")
 
 # With no version given, run the scanner this action release ships with.
@@ -40,7 +44,6 @@ if [ -z "$version" ]; then
 fi
 
 args=(scan)
-count=0
 
 add_path() {
   # A path that starts with "-" would be read as a flag.
@@ -48,7 +51,6 @@ add_path() {
     -*) args+=("./$1") ;;
     *) args+=("$1") ;;
   esac
-  count=$((count + 1))
 }
 
 if [ "$discover" = true ]; then
@@ -76,7 +78,8 @@ else
       *) add_path "$line" ;;
     esac
   done <<<"${CONFIG:-}"
-  [ "$count" -gt 0 ] || fail "input 'config' is required (or set discover: true)"
+  # args holds "scan" plus the paths so far.
+  [ "${#args[@]}" -gt 1 ] || fail "input 'config' is required (or set discover: true)"
 fi
 
 [ -z "${TOOLS:-}" ] || args+=(--tools "$TOOLS")
@@ -92,11 +95,8 @@ code=0
 npx --yes "mcp-audit-scanner@$version" "${args[@]}" || code=$?
 
 sarif="$out_dir/audit.sarif"
-if [ ! -s "$sarif" ]; then
-  echo "::error::mcp-audit produced no result (exit $code). See the log above. If this action ref's scanner version is not on npm yet, set the 'version' input."
-  output exit-code 2
-  exit 2
-fi
+[ -s "$sarif" ] ||
+  fail "mcp-audit produced no result (exit $code). See the log above. If this action ref's scanner version is not on npm yet, set the 'version' input."
 
 output sarif-file "$sarif"
 output exit-code "$code"

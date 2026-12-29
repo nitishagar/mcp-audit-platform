@@ -12,12 +12,14 @@ if [ "$#" -eq 0 ]; then
   exit 2
 fi
 
-out="${RELEASE_E2E_OUT:-$(mktemp -d)/e2e-out}"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+out="${RELEASE_E2E_OUT:-$tmp/e2e-out}"
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
 
 # One directory stands in for both home and project, so both files are read.
-home=$(mktemp -d)
+home="$tmp/home"
 mkdir -p "$home/.cursor"
 cat >"$home/.cursor/mcp.json" <<'JSON'
 {"mcpServers": {"filesystem": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem@2.3.0", "/tmp/sandbox"]}}}

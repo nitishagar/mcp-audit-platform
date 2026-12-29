@@ -67,8 +67,8 @@ if [ "$prerelease" = true ]; then
   exit 0
 fi
 git fetch --force --tags --quiet origin
-highest=$(git tag -l "$major.*" | { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; } |
-  sed 's/^v//' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)
+highest=$(git tag -l "$major.*" | sed -n 's/^v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$/\1/p' |
+  sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)
 if [ "$highest" != "$version" ]; then
   echo "$major stays: v$highest is newer than $tag"
   exit 0

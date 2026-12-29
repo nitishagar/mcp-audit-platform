@@ -1,6 +1,5 @@
 import { spawnSync } from "node:child_process";
 import {
-  chmodSync,
   copyFileSync,
   existsSync,
   mkdirSync,
@@ -14,8 +13,9 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { assertFreshBuild } from "./helpers/fresh-build.js";
+import { packScanner } from "./helpers/pack.js";
 import { validateSarifDoc } from "./helpers/sarif-validate.js";
+import { writeStub } from "./helpers/stub.js";
 
 // Runs scripts/action-scan.sh the way action.yml does: inputs as env vars,
 // $GITHUB_OUTPUT and $GITHUB_STEP_SUMMARY as plain files, and the real npx
@@ -30,16 +30,14 @@ const manifestVersion = (
   JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8")) as { version: string }
 ).version;
 
-const INPUT_ENV: Record<string, string> = {
-  config: "CONFIG",
-  discover: "DISCOVER",
-  tools: "TOOLS",
-  suppress: "SUPPRESS",
-  "fail-on": "FAIL_ON",
-  strict: "STRICT",
-  version: "VERSION",
-  "upload-sarif": "UPLOAD_SARIF",
-};
+// Input name → env var, read from the scan step's `env:` block in action.yml,
+// so the harness feeds the script exactly what the real action would.
+const INPUT_ENV: Record<string, string> = Object.fromEntries(
+  [...actionYml.matchAll(/^ {8}([A-Z_]+): \$\{\{ inputs\.([a-z-]+) \}\}$/gm)].map((m) => [
+    m[2],
+    m[1],
+  ]),
+);
 
 let scratch = "";
 let workspace = "";
@@ -66,7 +64,9 @@ function runAction(
   mkdirSync(runnerTemp, { recursive: true });
   const env: Record<string, string> = {
     ...(process.env as Record<string, string>),
-    GITHUB_ACTION_PATH: repoRoot,
+    // A scratch npm cache, so installs from the test tarball leave nothing behind.
+    npm_config_cache: join(scratch, "npm-cache"),
+    npm_config_update_notifier: "false",
     GITHUB_OUTPUT: outputFile,
     GITHUB_STEP_SUMMARY: summaryFile,
     RUNNER_TEMP: runnerTemp,
@@ -102,23 +102,13 @@ function stubNpx(opts: { summaryBytes?: number } = {}): { dir: string; argvFile:
 printf '{"version":"2.1.0","runs":[]}' > "$out/audit.sarif"
 head -c ${opts.summaryBytes} /dev/zero | tr '\\0' 'x' > "$out/summary.md"`
     : "exit 0";
-  writeFileSync(
-    join(dir, "npx"),
-    `#!/usr/bin/env bash\nprintf '%s\\n' "$@" > ${JSON.stringify(argvFile)}\n${writeFiles}\n`,
-  );
-  chmodSync(join(dir, "npx"), 0o755);
+  writeStub(dir, "npx", `printf '%s\\n' "$@" > ${JSON.stringify(argvFile)}\n${writeFiles}`);
   return { dir, argvFile };
 }
 
 beforeAll(() => {
-  assertFreshBuild(pkgDir);
   scratch = mkdtempSync(join(tmpdir(), "action-test-"));
-  const pack = spawnSync("npm", ["pack", "--pack-destination", scratch, "--ignore-scripts"], {
-    cwd: pkgDir,
-    encoding: "utf8",
-  });
-  if (pack.status !== 0) throw new Error(`npm pack failed: ${pack.stderr}`);
-  spec = `file:${join(scratch, pack.stdout.trim().split("\n").pop()?.trim() ?? "")}`;
+  spec = `file:${packScanner(pkgDir, scratch)}`;
   workspace = join(scratch, "ws");
   mkdirSync(join(workspace, "glob"), { recursive: true });
   for (const f of ["vulnerable.json", "clean.json"]) {
@@ -333,11 +323,10 @@ describe("action scan step: argv", () => {
 });
 
 describe("action.yml metadata", () => {
-  // The banned words come from copy-guard itself, so this file never spells them out.
-  const guard = readFileSync(join(repoRoot, "scripts", "copy-guard.sh"), "utf8");
-  const BANNED = [...(/^BANNED=\((.*)\)$/m.exec(guard)?.[1] ?? "").matchAll(/'([^']+)'/g)].map(
-    (m) => m[1] ?? "",
-  );
+  // copy-guard's own word list, so this file never spells the words out.
+  const BANNED = readFileSync(join(repoRoot, "scripts", "copy-guard-banned.txt"), "utf8")
+    .split("\n")
+    .filter(Boolean);
   const COLOURS = [
     "white",
     "black",
@@ -373,14 +362,16 @@ describe("action.yml metadata", () => {
     expect(actionYml).not.toContain("node-version-file");
   });
 
-  it("uses every declared input, and declares every input it uses", () => {
+  it("passes every declared input to the script, which reads each one", () => {
     const inputsBlock = /^inputs:\n([\s\S]*?)^\S/m.exec(actionYml)?.[1] ?? "";
     const declared = [...inputsBlock.matchAll(/^ {2}([a-z-]+):$/gm)].map((m) => m[1]).sort();
-    const used = [
-      ...new Set([...actionYml.matchAll(/inputs\.([a-z-]+)/g)].map((m) => m[1])),
-    ].sort();
-    expect(declared).toEqual(Object.keys(INPUT_ENV).sort());
-    expect(used).toEqual(declared);
+    expect(declared).toHaveLength(8);
+    expect(Object.keys(INPUT_ENV).sort()).toEqual(declared);
+    const scriptText = readFileSync(script, "utf8");
+    // Each is read as ${NAME:-default}; a prefix match would let UPLOAD pass for UPLOAD_SARIF.
+    for (const name of Object.values(INPUT_ENV)) {
+      expect(scriptText, name).toMatch(new RegExp(`\\$\\{${name}:-`));
+    }
   });
 
   it("documents every input in the scanner README", () => {

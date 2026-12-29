@@ -120,8 +120,8 @@ export const EXTERNAL_FLAG_ALLOWLIST: readonly string[] = [
 ];
 
 /**
- * Render --help from the option table. Line 1 is pinned: release.yml greps
- * for "static MCP", and the disclaimer test pins "Static analysis only".
+ * Render --help from the option table. Line 1 is pinned: scripts/release.sh
+ * checks for "static MCP", and the disclaimer test pins "Static analysis only".
  */
 export function renderHelp(version: string): string {
   const optionLines = OPTIONS.map((spec) => {
