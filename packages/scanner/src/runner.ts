@@ -3,7 +3,7 @@ import type { ClientFormat, NormalizedConfig } from "./adapters/types.js";
 import { readJsonFile } from "./core/read-json.js";
 import { redactString } from "./redact.js";
 import { DEFAULT_MAX_BYTES, type AuditResult, type LoadError, validateShape } from "./audit.js";
-import { type McpConfig, type McpServer } from "./schema.js";
+import type { McpConfig, McpServer } from "./schema.js";
 
 export {
   auditConfig,
@@ -13,7 +13,7 @@ export {
   DEFAULT_MAX_BYTES,
 } from "./audit.js";
 export type { AuditResult, LoadError } from "./audit.js";
-// Re-exported so the CLI, tests and discover share one guarded reader (I3);
+// Re-exported so the CLI, tests and discover share one guarded reader;
 // discover imports the core module directly to avoid a runner→adapters cycle.
 export { readJsonFile } from "./core/read-json.js";
 
@@ -44,7 +44,7 @@ export interface LoadedAudit {
 }
 
 /**
- * A1 loader: read any supported client format (or native) and normalize it.
+ * Loader: read any supported client format (or native) and normalize it.
  * Unknown shapes are a clean exit-2 with the supported list — never a guess.
  */
 export function loadConfigAny(

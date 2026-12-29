@@ -11,7 +11,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const pkgDir = resolve(here, "..");
 const vulnerable = JSON.parse(readFileSync(resolve(here, "../fixtures/vulnerable.json"), "utf8"));
 
-describe("determinism (I2)", () => {
+describe("determinism", () => {
   it("double-run JSON output is byte-identical", () => {
     const a = emitJson(auditConfig(structuredClone(vulnerable), "test"));
     const b = emitJson(auditConfig(structuredClone(vulnerable), "test"));
@@ -33,7 +33,7 @@ describe("determinism (I2)", () => {
   });
 });
 
-describe("locale-independent ordering (I14)", () => {
+describe("locale-independent ordering", () => {
   beforeAll(() => {
     assertFreshBuild(pkgDir);
   });

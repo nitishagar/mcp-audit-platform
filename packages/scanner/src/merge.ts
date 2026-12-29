@@ -90,10 +90,10 @@ function runCrossFileInv02(servers: McpServer[], pointerBases: string[]): CheckR
 }
 
 /**
- * Audit each file independently, then merge (I5): one bad file cannot erase
+ * Audit each file independently, then merge: one bad file cannot erase
  * the others, and every finding stays attributable to its own file via the
  * `<key>::` pointer prefix. Files are processed in source-key order, so
- * `scan a b` ≡ `scan b a` (I14). Zero files (vacuous merge) yields
+ * `scan a b` ≡ `scan b a`. Zero files (vacuous merge) yields
  * not_applicable; the CLI never calls it that way.
  */
 export function auditMany(files: MergeFile[], toolVersion: string): MergedAudit {

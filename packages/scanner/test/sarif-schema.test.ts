@@ -86,7 +86,7 @@ function githubSlug(heading: string): string {
     .replace(/ /g, "-");
 }
 
-describe("SARIF links resolve (I8)", () => {
+describe("SARIF links resolve", () => {
   it("helpUri anchors exist", () => {
     const rulesDoc = readFileSync(resolve(pkgDir, "docs/rules.md"), "utf8");
     const slugs = new Set(
@@ -123,7 +123,7 @@ describe("SARIF links resolve (I8)", () => {
   });
 });
 
-describe("SARIF validates against the OASIS schema with formats (I9)", () => {
+describe("SARIF validates against the OASIS schema with formats", () => {
   it("every fixture scan validates", () => {
     for (const name of FIXTURES) {
       const { sarif } = scanSarif(["scan", fixture(name), "--format", "sarif"]);

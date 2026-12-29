@@ -20,7 +20,7 @@ function silence() {
   vi.spyOn(process.stdout, "write").mockImplementation(() => true);
 }
 
-/** Seed fake client configs into a fake HOME (plan A4 test shape). */
+/** Seed fake client configs into a fake HOME. */
 function seed(files: Record<string, unknown>): string {
   for (const [rel, body] of Object.entries(files)) {
     const path = join(HOME, rel);
@@ -30,7 +30,7 @@ function seed(files: Record<string, unknown>): string {
   return HOME;
 }
 
-describe("--discover merges well-known configs deterministically (A4)", () => {
+describe("--discover merges well-known configs deterministically", () => {
   it("merges multiple sources with per-file servers, sorted by path", () => {
     const base = seed({
       ".claude.json": {
@@ -65,7 +65,7 @@ describe("--discover merges well-known configs deterministically (A4)", () => {
     const d = discoverConfigs(2 * 1024 * 1024, { home: base, root: base });
     expect(d.warnings).toHaveLength(1);
     expect(d.warnings[0]).toContain(".claude.json");
-    expect(d.warnings[0]).not.toContain("not json"); // content never echoed (I4)
+    expect(d.warnings[0]).not.toContain("not json"); // content never echoed
   });
 
   it("INV-02: same server name with differing definitions fails (shadowing)", () => {
@@ -107,7 +107,7 @@ describe("--discover merges well-known configs deterministically (A4)", () => {
   });
 });
 
-describe("--discover CLI (A4)", () => {
+describe("--discover CLI", () => {
   it("runs and emits sources in the JSON output", () => {
     const base = seed({
       ".cursor/mcp.json": { mcpServers: { fs: { command: "npx", args: ["-y", "pkg@1.0.0"] } } },
@@ -132,7 +132,7 @@ describe("--discover CLI (A4)", () => {
   });
 });
 
-describe("discover warnings survive every mode (I3)", () => {
+describe("discover warnings survive every mode", () => {
   function runDiscoverJson(base: string): {
     code: number;
     parsed: { warnings: string[]; sources: unknown[]; checks: never };
@@ -216,7 +216,7 @@ describe("discover warnings survive every mode (I3)", () => {
   });
 });
 
-describe("zero-server files of every format (I3)", () => {
+describe("zero-server files of every format", () => {
   const SHAPES: { name: string; rel: string; body: unknown }[] = [
     { name: "claude-code numStartups", rel: ".claude.json", body: { numStartups: 3 } },
     {
@@ -257,7 +257,7 @@ describe("zero-server files of every format (I3)", () => {
       expect(parsed.checks.length).toBeGreaterThan(0);
       expect(parsed.sources).toHaveLength(1);
       expect(parsed.sources[0]?.servers).toBe(0);
-      // The zero-found contract: nothing to audit, with the notice (M-3).
+      // The zero-found contract: nothing to audit, with the notice.
       expect(parsed.warnings).toEqual(["no client configs found on this machine"]);
     });
   }
@@ -310,7 +310,7 @@ describe("zero-server files of every format (I3)", () => {
   });
 });
 
-describe("--discover zero-found semantics (M-3 decision)", () => {
+describe("--discover zero-found semantics", () => {
   it("an empty machine (no files, no warnings) is not_applicable + exit 0", () => {
     silence();
     const emptyHome = mkdtempSync(join(tmpdir(), "discover-empty-"));
@@ -334,7 +334,7 @@ describe("--discover zero-found semantics (M-3 decision)", () => {
     expect(parsed.sources).toEqual([]);
   });
 
-  it("files present but unreadable still exit 2 (the A1 residual guard)", () => {
+  it("files present but unreadable still exit 2", () => {
     silence();
     const base = mkdtempSync(join(tmpdir(), "discover-broken-"));
     writeFileSync(join(base, ".claude.json"), "not json {");

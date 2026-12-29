@@ -17,7 +17,7 @@ function builtHtml() {
 
 const tiers = JSON.parse(readFileSync(resolve(here, "../src/tiers.json"), "utf8"));
 
-describe("site copy (I7/I9/I6)", () => {
+describe("site copy", () => {
   it("every tier renders name, scope, deliverables, price, turnaround", () => {
     const html = builtHtml();
     for (const tier of tiers) {
@@ -55,7 +55,7 @@ describe("C3/C6 site content", () => {
     for (const id of checkIds) expect(pages, id).toContain(`${id}.html`);
   });
 
-  it("docs/changelog pages are themed; report-sample carries the A6 pack", () => {
+  it("docs/changelog pages are themed; report-sample carries the full report", () => {
     for (const f of ["docs.html", "changelog.html"]) {
       const html = readFileSync(resolve(distDir, f), "utf8");
       expect(html, f).toContain("tokens.css");
@@ -68,12 +68,15 @@ describe("C3/C6 site content", () => {
   it("docs.html carries the CI usage recipe (review item 4)", () => {
     const docs = readFileSync(resolve(distDir, "docs.html"), "utf8");
     expect(docs).toContain("Use in CI (GitHub Action)");
-    expect(docs).toContain("nitishagar/mcp-audit-platform@v1");
+    const { version } = JSON.parse(
+      readFileSync(resolve(here, "../../scanner/package.json"), "utf8"),
+    );
+    expect(docs).toContain(`nitishagar/mcp-audit-platform@v${version.split(".")[0]}`);
     expect(docs).toContain("upload-sarif");
     expect(docs).toContain("security-events: write");
   });
 
-  it("docs.html mentions no unknown flags (I6, option-table single source)", async () => {
+  it("docs.html mentions no unknown flags (the option table is the single source)", async () => {
     const { OPTIONS, EXTERNAL_FLAG_ALLOWLIST } = await import("../../scanner/dist/options.js");
     const known = new Set([...OPTIONS.map((o) => o.flag), ...EXTERNAL_FLAG_ALLOWLIST]);
     const docs = readFileSync(resolve(distDir, "docs.html"), "utf8");
@@ -100,7 +103,7 @@ describe("C3/C6 site content", () => {
   });
 });
 
-describe("C2: tier CTAs, I11 promises, security headers", () => {
+describe("tier CTAs, deliverable promises, security headers", () => {
   const tiers = JSON.parse(readFileSync(resolve(here, "../src/tiers.json"), "utf8"));
   const promises = JSON.parse(readFileSync(resolve(here, "../promises.json"), "utf8"));
 
@@ -118,7 +121,7 @@ describe("C2: tier CTAs, I11 promises, security headers", () => {
     }
   });
 
-  it("every deliverable has a mechanism entry in promises.json (I11)", () => {
+  it("every deliverable has a mechanism entry in promises.json", () => {
     for (const tier of tiers) {
       for (const d of tier.deliverables) {
         expect(promises, `${tier.name}: ${d}`).toHaveProperty([d]);

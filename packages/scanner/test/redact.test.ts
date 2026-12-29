@@ -22,7 +22,7 @@ const CANARIES = [
 ];
 const CORRUPT_SECRET = "https://hooks.slack.com/services/T000/B000/CORRUPTSEED";
 
-describe("redaction (I4)", () => {
+describe("redaction", () => {
   it("zero canary values in JSON, SARIF, and summary outputs", () => {
     const raw = JSON.parse(readFileSync(fixture("canary.json"), "utf8"));
     const result = auditConfig(raw, "test");
@@ -137,7 +137,7 @@ describe("redaction (I4)", () => {
 const EGRESS_TOKEN = "ghp_abcdefghijklmnopqrstuvwxyz0123456789";
 const EGRESS_SUB = "ghp_abcdef";
 
-describe("egress: no secret-shaped path on any stream (I1)", () => {
+describe("egress: no secret-shaped path on any stream", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     delete process.env["MCP_AUDIT_DISCOVER_DIR"];
@@ -246,7 +246,7 @@ describe("egress: no secret-shaped path on any stream (I1)", () => {
   });
 });
 
-describe("token boundary (I1): benign text survives, tokens redact", () => {
+describe("token boundary: benign text survives, tokens redact", () => {
   it("boundary: the 7 benign strings are byte-identical through redactString", () => {
     expect(BENIGN_STRINGS).toHaveLength(7);
     for (const b of BENIGN_STRINGS) {

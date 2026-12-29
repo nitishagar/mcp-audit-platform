@@ -3,10 +3,10 @@ import type { Check, RawFinding } from "./types.js";
 import { serverLabel } from "./types.js";
 
 /**
- * A5 SUP-01: match pinned launch refs against the BUNDLED advisory snapshot
- * (src/data/advisories.json, built at release time by
- * scripts/build-advisories.mjs from OSV.dev). Runtime stays network-free
- * (I2); the snapshot carries provenance and the CC-BY-4.0 attribution.
+ * SUP-01: match pinned launch refs against the BUNDLED advisory snapshot
+ * (src/data/advisories.json, refreshed from OSV.dev by
+ * scripts/build-advisories.mjs). The scan itself never touches the network;
+ * the snapshot carries provenance and the CC-BY-4.0 attribution.
  */
 interface AdvisoryRange {
   package: string;

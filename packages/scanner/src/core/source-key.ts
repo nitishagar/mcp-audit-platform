@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { redactString } from "../redact.js";
 
-/** Realpathed roots the source key is computed against (I10 stability). */
+/** Realpathed roots the source key is computed against. */
 export interface SourceRoots {
   cwd: string;
   home: string;
@@ -33,7 +33,7 @@ function under(root: string, target: string): string | null {
 }
 
 /**
- * Canonical, machine-stable key for a source file (I10, I14): the realpath,
+ * Canonical, machine-stable key for a source file: the realpath,
  * relativized against the realpathed cwd, else `~/`-relativized against the
  * realpathed home, else the absolute realpath — always redacted. It drives
  * `sources[].file`, pointer prefixes, sort and dedup in multi-source modes,

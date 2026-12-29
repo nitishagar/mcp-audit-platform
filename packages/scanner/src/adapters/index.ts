@@ -3,8 +3,8 @@ import type { ClientFormat, NormalizedConfig, NormalizedServer } from "./types.j
 import { CLIENT_FORMATS } from "./types.js";
 
 /**
- * Transport normalization (plan §4-A1): `type` if present (streamable-http →
- * http), else a URL key → http, else a launch command → stdio. R5 verified:
+ * Transport normalization: `type` if present (streamable-http →
+ * http), else a URL key → http, else a launch command → stdio. Per the clients' docs:
  * Cursor/Windsurf omit `type` on remote entries; Claude Code requires it
  * there — we classify by what the file shows, never guess beyond it.
  */
@@ -29,7 +29,7 @@ interface RawEntry {
 }
 
 /**
- * I4: a present-but-unrecognised transport type is flagged, never silently
+ * A present-but-unrecognised transport type is flagged, never silently
  * passed. The whole warning string is redacted (the pointer base carries the
  * server name, and for Claude Code the project path). Verdicts are unchanged:
  * the entry is still audited by its command/url shape.
@@ -47,7 +47,7 @@ function warnUnknownTransport(raw: RawEntry, warnings: string[]): void {
 
 /**
  * Normalize one mcpServers/servers-style entry (the shape family shared by
- * Claude Desktop, Claude Code, Cursor, and Windsurf per R5). Keys it reads:
+ * Claude Desktop, Claude Code, Cursor, and Windsurf). Keys it reads:
  * type/command/args/env/url/serverUrl/headers/tools. Everything else in the
  * entry is carried through untouched so checks can see it, but adapters
  * never echo unknown keys into findings.
@@ -80,7 +80,7 @@ function normalizeMcpServersObject(
     const s = normalizeEntry(raw, warnings);
     // Unclassifiable entries are carried through raw so the runner's
     // malformed pre-pass makes the audit input-unassessable — never a
-    // silent partial drop (A0 red-team lesson applied to adapters).
+    // silent partial drop.
     out.push(
       s ??
         ({
@@ -93,7 +93,7 @@ function normalizeMcpServersObject(
   return { servers: out, warnings };
 }
 
-/** VS Code editor format: `{"servers": {"<name>": {…}}, "inputs"?}` (R5 §4). */
+/** VS Code editor format: `{"servers": {"<name>": {…}}, "inputs"?}`. */
 function normalizeVscode(
   parsed: Record<string, unknown>,
 ): { config: NormalizedConfig; warnings: string[] } | null {
@@ -121,7 +121,7 @@ function normalizeVscode(
   return { config: { servers }, warnings };
 }
 
-/** Claude Code `~/.claude.json`: top-level + per-project mcpServers (R5 §2). */
+/** Claude Code `~/.claude.json`: top-level + per-project mcpServers. */
 function normalizeClaudeCode(
   parsed: Record<string, unknown>,
 ): { config: NormalizedConfig; warnings: string[] } | null {
@@ -225,7 +225,7 @@ export function detectFormat(parsed: unknown): ClientFormat {
   const p = parsed as Record<string, unknown>;
   // ~/.claude.json mixes top-level mcpServers AND projects[].mcpServers — the
   // claude-code normalizer handles both; detecting it first avoids a silent
-  // partial audit of project-scoped servers (A1 red-team Medium 1).
+  // partial audit of project-scoped servers.
   const projects = p["projects"];
   if (projects !== null && typeof projects === "object" && !Array.isArray(projects)) {
     return "claude-code";

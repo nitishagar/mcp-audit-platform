@@ -63,22 +63,25 @@ const { RULES, CHECK_IDS: checkIds } = await import(scannerUrl("rules.js")).then
   RULES: rules.RULES,
   CHECK_IDS: (await import(scannerUrl("checks/index.js"))).CHECK_IDS,
 }));
+// The CI recipe points at the major tag of the scanner's own version.
+const scannerVersion = JSON.parse(
+  readFileSync(resolve(scannerRoot, "package.json"), "utf8"),
+).version;
+const scannerMajor = scannerVersion.split(".")[0];
 
 // Step 2: tiers + sample into template.
 const tiers = JSON.parse(readFileSync(resolve(siteRoot, "src/tiers.json"), "utf8"));
-// I11: every deliverable string must have a mechanism entry in promises.json,
+// Every deliverable string must have a mechanism entry in promises.json,
 // and every tier must carry a CTA — a promise without a mechanism fails the build.
 const promises = JSON.parse(readFileSync(resolve(siteRoot, "promises.json"), "utf8"));
 for (const tier of tiers) {
   if (!tier.cta || typeof tier.cta.href !== "string" || tier.cta.href.length === 0) {
-    console.error(`site build: tier "${tier.name}" has no cta object (I11)`);
+    console.error(`site build: tier "${tier.name}" has no cta object`);
     process.exit(1);
   }
   for (const d of tier.deliverables) {
     if (!(d in promises)) {
-      console.error(
-        `site build: deliverable "${d}" (${tier.name}) has no promises.json mechanism (I11)`,
-      );
+      console.error(`site build: deliverable "${d}" (${tier.name}) has no promises.json mechanism`);
       process.exit(1);
     }
   }
@@ -113,7 +116,7 @@ for (const asset of ["tokens.css", "styles.css", "app.js"]) {
   copyFileSync(resolve(siteRoot, asset), resolve(dist, asset));
 }
 
-// Step 4 (C3): rule pages, docs, changelog, report sample.
+// Step 4: rule pages, docs, changelog, report sample.
 const page = (title, body) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)} · mcp-audit</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="tokens.css"></head>
@@ -163,13 +166,14 @@ writeFileSync(
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: nitishagar/mcp-audit-platform@v1
+      - uses: actions/checkout@v7
+      - uses: nitishagar/mcp-audit-platform@v${scannerMajor}
         with:
           config: mcp.json
           fail-on: high
           upload-sarif: "true"</pre>
-<p class="muted">Before the first npm publish, run the scanner from source (clone + <code>pnpm build</code>, then <code>node packages/scanner/dist/cli.js …</code>). Full recipes: the scanner README and <code>action.yml</code> on GitHub.</p>
+<p>The step fails on findings at or above <code>fail-on</code>, and the SARIF is uploaded either way. <code>config</code> takes one path or glob per line.</p>
+<p class="muted">Before the first npm publish, run the scanner from source (clone + <code>pnpm build</code>, then <code>node packages/scanner/dist/cli.js …</code>). Every input and output: the scanner README and <code>action.yml</code> on GitHub.</p>
 <p class="muted">Full CLI reference: <code>mcp-audit --help</code> and the scanner README on GitHub.</p>`,
   ),
 );
@@ -189,7 +193,7 @@ writeFileSync(
   resolve(dist, "changelog.html"),
   page("Changelog", `<h1>Changelog</h1><pre class="changelog">${esc(changelog)}</pre>`),
 );
-// Step 5 (C4): browser bundle of the pure audit surface (esbuild, ESM).
+// Step 5: browser bundle of the pure audit surface (esbuild, ESM).
 const esbuild = await import("esbuild");
 await esbuild.build({
   entryPoints: [resolve(scannerRoot, "src/entry-browser.ts")],
@@ -203,7 +207,7 @@ await esbuild.build({
   logLevel: "silent",
 });
 
-// Report sample: full standalone A6 report of the vulnerable fixture.
+// Report sample: the full standalone HTML report of the vulnerable fixture.
 const sampleReport = execFileSync(
   "node",
   [cli, "report", resolve(siteRoot, "sample.json"), "--format", "html"],

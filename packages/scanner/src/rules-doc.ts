@@ -2,7 +2,7 @@ import { CHECK_IDS } from "./checks/index.js";
 import { ruleMeta } from "./rules.js";
 import { FRAMEWORK, severityFor } from "./severity-map.js";
 
-/** Public URLs for the generated rule docs (I8: every SARIF link resolves). */
+/** Public URLs for the generated rule docs, so every SARIF link resolves. */
 export const RULES_DOC_URL =
   "https://github.com/nitishagar/mcp-audit-platform/blob/main/packages/scanner/docs/rules.md";
 export const README_URL =

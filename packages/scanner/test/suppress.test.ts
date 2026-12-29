@@ -58,7 +58,7 @@ function criticalIds(): string[] {
     .map((f) => f.id);
 }
 
-describe("suppressions gate only the threshold (I10)", () => {
+describe("suppressions gate only the threshold", () => {
   it("suppressed finding is excluded from the gate only", () => {
     const dir = mkdtempSync(join(tmpdir(), "supp-f1-"));
     const ids = criticalIds();
@@ -80,7 +80,7 @@ describe("suppressions gate only the threshold (I10)", () => {
   });
 });
 
-describe("suppression parsing (I10)", () => {
+describe("suppression parsing", () => {
   const GOOD_ID = "aaaaaaaaaaaa";
   const cases: { name: string; body: unknown; message: string }[] = [
     {
@@ -176,7 +176,7 @@ describe("suppression parsing (I10)", () => {
   });
 });
 
-describe("suppression gate semantics (I10/I2)", () => {
+describe("suppression gate semantics", () => {
   function suppressCriticals(dir: string): string {
     return writeSuppressions(dir, "crit.json", {
       version: 1,
@@ -253,7 +253,7 @@ describe("suppression gate semantics (I10/I2)", () => {
   });
 });
 
-describe("suppression expiry (I10/I14)", () => {
+describe("suppression expiry", () => {
   function suppressOne(dir: string, expires: string): { supp: string; id: string } {
     const r = run(["scan", fixture("vulnerable.json"), "--format", "json"]);
     const audit = JSON.parse(r.stdout) as AuditResult;
@@ -348,7 +348,7 @@ describe("suppression expiry (I10/I14)", () => {
   });
 });
 
-describe("suppressed findings in every emitter (I10)", () => {
+describe("suppressed findings in every emitter", () => {
   function suppressFirstFail(dir: string, reason = "r"): { supp: string; id: string } {
     const r = run(["scan", fixture("vulnerable.json"), "--format", "json"]);
     const audit = JSON.parse(r.stdout) as AuditResult;
@@ -437,7 +437,7 @@ describe("suppressed findings in every emitter (I10)", () => {
   });
 });
 
-describe("baseline generation (I10)", () => {
+describe("baseline generation", () => {
   it("baseline: writes one entry per fail finding with a one-line summary", () => {
     const dir = mkdtempSync(join(tmpdir(), "supp-base-"));
     const out = join(dir, "base.json");
@@ -547,7 +547,7 @@ describe("baseline generation (I10)", () => {
   });
 });
 
-describe("suppression stability across machines (I10)", () => {
+describe("suppression stability across machines", () => {
   const A = { mcpServers: { fs: { command: "npx", args: ["-y", "pkg@1.0.0"] } } };
   const B = { mcpServers: { fs: { command: "npx", args: ["-y", "pkg@2.0.0"] } } };
 

@@ -20,7 +20,7 @@ function parseBlock(cssText, startMarker) {
 
 const norm = (s) => String(s).replace(/\s+/g, " ").trim();
 
-describe("theme tokens (I6)", () => {
+describe("theme tokens", () => {
   it("dark vars equal the vendored pi.dev values", () => {
     const dark = parseBlock(css, ":root {");
     for (const [k, v] of Object.entries(oracle.dark)) {

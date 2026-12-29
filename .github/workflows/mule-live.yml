@@ -1,6 +1,6 @@
 name: Mule live (real server, read-only)
 
-# T2 (PLAN-PRODUCT-COMPLETE §9.4): nightly capture of the pinned reference
+# Nightly capture of the pinned reference
 # server + drift diff + behavioural oracle. Installs the REAL server from npm
 # (pinned, --ignore-scripts) — does NOT depend on this repo being published.
 # Everything runs in $RUNNER_TEMP; the harness refuses non-temp sandboxes.

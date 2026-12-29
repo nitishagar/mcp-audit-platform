@@ -11,9 +11,9 @@ function nameLooksDestructive(name: unknown): boolean {
 }
 
 /**
- * A2 PRIV-01 destructive decision. Vendor `annotations` win (MCP spec,
- * verified in R5 §6): destructiveHint defaults TRUE when the tool is not
- * read-only, and is meaningless when readOnlyHint is true. Name heuristics
+ * PRIV-01 destructive decision. Vendor `annotations` win (MCP spec):
+ * destructiveHint defaults TRUE when the tool is not read-only, and is
+ * meaningless when readOnlyHint is true. Name heuristics
  * apply only when the tool carries no annotations.
  */
 function isDestructive(tool: { name?: unknown; annotations?: unknown }): boolean {
@@ -31,7 +31,7 @@ function isDestructive(tool: { name?: unknown; annotations?: unknown }): boolean
 }
 
 /**
- * PRIV-01 (A2): destructive tools need a human approval gate. Whether the
+ * PRIV-01: destructive tools need a human approval gate. Whether the
  * CLIENT prompts for approval is a client-side policy a config cannot prove
  * — that part is an honest unassessable row, not an assumed "no gate".
  */
@@ -106,7 +106,7 @@ export const toolCountCheck: Check = {
 };
 
 /**
- * A2 PRIV-03 (new): a filesystem-type launch granting the filesystem ROOT —
+ * PRIV-03: a filesystem-type launch granting the filesystem ROOT —
  * "/", "~", "$HOME", or a drive root — exposes everything on the volume.
  */
 const BROAD_PATHS = new Set(["/", "~/", "~", "$HOME", "$HOME/", "C:\\", "C:/", "c:\\", "c:/"]);
@@ -142,7 +142,7 @@ export const filesystemBreadthCheck: Check = {
 };
 
 /**
- * A2 PRIV-04 (new): container-privilege signals in docker launches —
+ * PRIV-04: container-privilege signals in docker launches —
  * --privileged, host networking, host-root bind mounts, docker.sock access.
  */
 function dockerFlags(args: string[]): { flagIndex: number; what: string }[] {

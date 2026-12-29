@@ -2,7 +2,7 @@ import type { Check, RawFinding } from "./types.js";
 import { serverLabel } from "./types.js";
 
 /**
- * A4 INV-02 (new): the same server name defined with DIFFERING launch
+ * INV-02: the same server name defined with DIFFERING launch
  * definitions across files/projects — a shadowing/drift signal (MCP09).
  * Same name + identical definition is fine; same name + different command,
  * args, url, or headers means which definition actually runs depends on

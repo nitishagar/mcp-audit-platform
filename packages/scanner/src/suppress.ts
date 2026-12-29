@@ -20,8 +20,7 @@ export interface SuppressionSet {
 }
 
 export type ParseSuppressions =
-  | { ok: true; set: SuppressionSet; warnings: string[] }
-  | { ok: false; error: string };
+  { ok: true; set: SuppressionSet; warnings: string[] } | { ok: false; error: string };
 
 const ID_RE = /^[0-9a-f]{12}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -154,7 +153,7 @@ export function parseSuppressions(parsed: unknown): ParseSuppressions {
  * `fail` finding is checked by id first, then by checkId|pointer. Expired
  * entries do not apply; unassessable findings are never suppressed. Every
  * entry state warns (redacted). Sets schemaVersion "2.1" and
- * suppressedCount whenever called — the one version rule (I15).
+ * suppressedCount whenever called — the one version rule.
  */
 export function applySuppressions(
   result: AuditResult,

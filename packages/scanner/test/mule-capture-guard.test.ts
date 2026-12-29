@@ -34,7 +34,7 @@ function runCapture(sandbox: string): { out: string; code: number } {
   return { out, code };
 }
 
-describe("mule-capture sandbox guard (§9.5, M-2)", () => {
+describe("mule-capture sandbox guard", () => {
   it("refuses a sandbox outside os.tmpdir()", () => {
     const { out, code } = runCapture("/etc");
     expect(code).not.toBe(0);

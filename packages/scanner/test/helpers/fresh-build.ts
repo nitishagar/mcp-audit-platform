@@ -1,8 +1,23 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { type Dirent, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
+/** mtimes of every file under `dir`; empty when the directory is missing. */
+function fileMtimes(dir: string): number[] {
+  let entries: Dirent[];
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  return entries.flatMap((e) => {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) return fileMtimes(p);
+    return e.isFile() ? [statSync(p).mtimeMs] : [];
+  });
+}
+
 /**
- * Fresh-build guard (I17): tests that spawn `node dist/…`, import `dist`, or
+ * Fresh-build guard: tests that spawn `node dist/…`, import `dist`, or
  * pack must fail on a stale build — naming the rebuild command — never pass
  * on yesterday's bytes and never rebuild in place (vitest workers + the
  * parallel `pnpm -r` packages only read the shared `dist`).
@@ -13,52 +28,10 @@ export function assertFreshBuild(pkgDir: string): void {
   const pkgName = (
     JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8")) as { name: string }
   ).name;
-  const hint = `stale build: run pnpm --filter ${pkgName} build`;
-
-  const newest = (dir: string): number | null => {
-    let max: number | null = null;
-    let entries: ReturnType<typeof readdirSync>;
-    try {
-      entries = readdirSync(dir, { withFileTypes: true });
-    } catch {
-      return null;
-    }
-    for (const e of entries) {
-      const p = join(dir, e.name);
-      if (e.isDirectory()) {
-        const sub = newest(p);
-        if (sub !== null && (max === null || sub > max)) max = sub;
-      } else if (e.isFile()) {
-        const m = statSync(p).mtimeMs;
-        if (max === null || m > max) max = m;
-      }
-    }
-    return max;
-  };
-  const oldest = (dir: string): number | null => {
-    let min: number | null = null;
-    let entries: ReturnType<typeof readdirSync>;
-    try {
-      entries = readdirSync(dir, { withFileTypes: true });
-    } catch {
-      return null;
-    }
-    for (const e of entries) {
-      const p = join(dir, e.name);
-      if (e.isDirectory()) {
-        const sub = oldest(p);
-        if (sub !== null && (min === null || sub < min)) min = sub;
-      } else if (e.isFile()) {
-        const m = statSync(p).mtimeMs;
-        if (min === null || m < min) min = m;
-      }
-    }
-    return min;
-  };
-
-  const srcNewest = newest(join(pkgDir, "src"));
-  const distOldest = oldest(join(pkgDir, "dist"));
-  if (srcNewest === null || distOldest === null || srcNewest > distOldest) {
-    throw new Error(hint);
+  const src = fileMtimes(join(pkgDir, "src"));
+  const dist = fileMtimes(join(pkgDir, "dist"));
+  // Stale when any source file is newer than the oldest built file.
+  if (src.length === 0 || dist.length === 0 || Math.max(...src) > Math.min(...dist)) {
+    throw new Error(`stale build: run pnpm --filter ${pkgName} build`);
   }
 }

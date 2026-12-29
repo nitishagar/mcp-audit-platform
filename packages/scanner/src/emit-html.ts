@@ -4,10 +4,10 @@ import { ruleMeta } from "./rules.js";
 import { cmp } from "./core/order.js";
 
 /**
- * A6: print-ready HTML report (D-10(a) — the pack ships free in the CLI).
+ * Print-ready HTML report (the report pack ships free in the CLI).
  * Self-contained: inline CSS, no JS, no external fetches; print CSS so
  * "Save as PDF" yields the board pack. Every dynamic string is escaped
- * (findings already redacted at construction — I4), and the emitter adds
+ * (findings are already redacted at construction), and the emitter adds
  * no attributes from input, so a hostile tool name cannot inject markup.
  */
 
@@ -21,7 +21,7 @@ function esc(s: string): string {
 
 function severityClass(sev: string): string {
   // esc: runReport re-renders untrusted audit.json files — the severity must
-  // never reach an attribute raw (A6 red-team Medium 2).
+  // never reach an attribute raw.
   return esc(`sev-${sev}`);
 }
 
@@ -62,7 +62,7 @@ export function emitHtml(result: AuditResult): string {
   L.push(`<html lang="en">`);
   L.push(`<head>`);
   L.push(`<meta charset="utf-8">`);
-  // Defense in depth: the report is JS-free by design (A6 red-team Low 6).
+  // Defense in depth: the report is JS-free by design.
   L.push(
     `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">`,
   );

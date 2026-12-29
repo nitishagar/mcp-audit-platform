@@ -19,7 +19,7 @@ const canaries = [
   "AKIAIOSFODNN7CANARY01",
 ];
 
-describe("HTML report (A6)", () => {
+describe("HTML report", () => {
   it("renders the full pack with cover, exec summary, checklist, appendix", () => {
     const loaded = loadConfig(fixture("vulnerable.json"), 2 * 1024 * 1024);
     if (!("config" in loaded)) throw new Error("vulnerable fixture failed to load");
@@ -36,7 +36,7 @@ describe("HTML report (A6)", () => {
     }
   });
 
-  it("canary secrets never appear in the HTML report (I4)", () => {
+  it("canary secrets never appear in the HTML report", () => {
     const loaded = loadConfig(fixture("canary.json"), 2 * 1024 * 1024);
     if (!("config" in loaded)) throw new Error("canary fixture failed to load");
     const html = emitHtml(auditConfig(loaded.config, "0.1.0"));
@@ -91,7 +91,7 @@ describe("HTML report (A6)", () => {
   });
 });
 
-describe("A6 red-team: report re-render trust boundary", () => {
+describe("report re-render trust boundary", () => {
   it("a hostile audit.json with canary details is re-redacted in the HTML", () => {
     const hostile = {
       tool: "mcp-audit",

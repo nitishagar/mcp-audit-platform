@@ -13,7 +13,7 @@ const vectors: [string, string][] = [
   ["mcp-audit|servers[0]|x".repeat(500), ""],
 ];
 
-describe("pure SHA-1 (C4)", () => {
+describe("pure SHA-1", () => {
   for (const [input, want] of vectors) {
     it(`matches node:crypto for ${input.slice(0, 40).length > 40 ? "long" : JSON.stringify(input.slice(0, 20))}`, () => {
       const expected = want || createHash("sha1").update(input).digest("hex");

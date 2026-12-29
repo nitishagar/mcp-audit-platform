@@ -1,5 +1,5 @@
 /**
- * Single redaction layer (I4). Every emitter and the error formatter route
+ * Single redaction layer. Every emitter and the error formatter route
  * through here. Findings reference secret LOCATIONS, never values.
  */
 
@@ -21,7 +21,7 @@ export const KEY_DENYLIST = [
 
 /**
  * Value-shape patterns for secrets stored under non-denylisted keys.
- * The token prefixes carry a left boundary (I1): a token must start after a
+ * The token prefixes carry a left boundary: a token must start after a
  * non-alphanumeric, or after a %XX escape (the form tokens take in URL query
  * strings and encoded header args). Mid-word substrings such as the `sk-` in
  * `task-runner-tool` are ordinary text, not secrets. The slack-hook and PEM

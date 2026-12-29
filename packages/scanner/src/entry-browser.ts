@@ -2,7 +2,7 @@
  * C4 browser entry: the pure audit surface with NO node builtins.
  * Exports used by the site bundle (dist/scan.js): scanString parses a
  * config-file text and returns the AuditResult OBJECT; renderReport renders
- * the A6 HTML pack from it. Finding ids are byte-identical across runtimes
+ * the HTML report from it. Finding ids are byte-identical across runtimes
  * (pure SHA-1 in core/sha1.ts — pinned in test/core-id.test.ts).
  */
 import { auditConfig, type AuditResult } from "./audit.js";

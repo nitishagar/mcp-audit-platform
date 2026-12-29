@@ -1,5 +1,5 @@
 /**
- * Shared redaction-boundary corpus (I1, test-only): the 7 benign mid-word
+ * Shared redaction-boundary corpus (test-only): the 7 benign mid-word
  * strings that must stay byte-identical, and the 10 token forms (including
  * percent-escaped ones) that must still redact and fire SEC-02. Used by both
  * the redaction tests and the SEC-02 derivation tests.

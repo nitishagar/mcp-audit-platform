@@ -13,7 +13,7 @@ const real = (name: string) => resolve(here, "../fixtures/real/filesystem-2.3.0"
 
 const CANARIES = ["CANARY-API-KEY-9f8e7d6c", "ghp_canarytoken12345678"];
 
-/** A1 acceptance: findings point at the ORIGINAL file — every pointer's
+/** Findings point at the ORIGINAL file — every pointer's
  * parent prefix must exist in the fixture (missing-version fails point at
  * where the field would be). */
 function assertPointerPrefixes(original: unknown, pointer: string): void {
@@ -52,7 +52,7 @@ const CLIENT_FIXTURES = [
   "windsurf.clean.json",
 ];
 
-describe("client fixtures through the CLI path (A1)", () => {
+describe("client fixtures through the CLI path", () => {
   it("every client fixture loads, audits, and points into the original file", () => {
     for (const name of CLIENT_FIXTURES) {
       const path = real(name);
@@ -111,14 +111,14 @@ describe("client fixtures through the CLI path (A1)", () => {
   });
 });
 
-describe("mule oracle: config-derived rows (A2 subset of expected.json)", () => {
+describe("mule oracle: config-derived rows (subset of expected.json)", () => {
   const oracle = JSON.parse(readFileSync(real("expected.json"), "utf8")) as {
     fixtures: Record<
       string,
       { withoutTools: { statuses: Record<string, string>; exitDefault: number } }
     >;
   };
-  // Checks whose verdicts derive purely from config fields — the A2 subset.
+  // Checks whose verdicts derive purely from config fields.
   const CONFIG_DERIVED = [
     "INV-01",
     "AUTH-01",
@@ -149,7 +149,7 @@ function statusesOf(result: ReturnType<typeof auditConfig>): Map<string, string>
   return new Map(result.checks.map((c) => [c.checkId, c.status]));
 }
 
-describe("mule oracle with --tools (A3a)", () => {
+describe("mule oracle with --tools", () => {
   const oracle = JSON.parse(readFileSync(real("expected.json"), "utf8")) as {
     fixtures: Record<string, { withTools: { statuses: Record<string, string> } }>;
   };
@@ -202,7 +202,7 @@ describe("mule oracle with --tools (A3a)", () => {
   });
 });
 
-describe("--tools CLI wiring (A3a red-team)", () => {
+describe("--tools CLI wiring", () => {
   const silence2 = () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
@@ -241,7 +241,7 @@ describe("--tools CLI wiring (A3a red-team)", () => {
     );
     if (!("byServer" in f)) throw new Error("expected byServer shape");
     expect(Object.getPrototypeOf(f.byServer)).toBeNull();
-    expect(Object.prototype.hasOwnProperty.call(f.byServer, "__proto__")).toBe(true);
+    expect(Object.hasOwn(f.byServer, "__proto__")).toBe(true);
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });
 });

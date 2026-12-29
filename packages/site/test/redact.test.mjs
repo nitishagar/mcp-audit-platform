@@ -29,7 +29,7 @@ function stringLeaves(node, out) {
   }
 }
 
-describe("sample-report redaction (I4 HTML surface)", () => {
+describe("sample-report redaction (HTML surface)", () => {
   it("vulnerable fixture secret values are absent from built HTML", () => {
     const distHtml = resolve(here, "../dist/index.html");
     if (!existsSync(distHtml)) {

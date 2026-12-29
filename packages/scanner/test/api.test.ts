@@ -30,7 +30,7 @@ const INPUTS = [
   join("golden-bytes", "inputs", "mixed-case.json"),
 ];
 
-describe("programmatic API (I11)", () => {
+describe("programmatic API", () => {
   it("scanFile matches the CLI checks and exit code for every fixture", () => {
     for (const name of INPUTS) {
       const f = fixture(name);

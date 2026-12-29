@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * M-2 T2 step 4: diff a fresh capture against the committed golden fixture.
+ * Diff a fresh capture against the committed golden fixture.
  * Compares facts (tool names, annotations, schema STRUCTURE — keys, required,
  * additionalProperties) and ignores description TEXT (the golden withholds
  * verbatim upstream text by license decision). A non-empty diff fails with a

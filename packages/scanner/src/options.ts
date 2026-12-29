@@ -15,7 +15,7 @@ export interface OptionSpec {
 }
 
 /**
- * Single source of truth for the CLI surface (I6): the parser validates
+ * Single source of truth for the CLI surface: the parser validates
  * against it, renderHelp prints it, and the docs-sync tests pin both READMEs
  * and the site docs page to it. (Phase 5 adds --suppress, --as-of, --out.)
  */
@@ -120,8 +120,8 @@ export const EXTERNAL_FLAG_ALLOWLIST: readonly string[] = [
 ];
 
 /**
- * Render --help from the option table. Line 1 is pinned: release.yml greps
- * for "static MCP", and the disclaimer test pins "Static analysis only".
+ * Render --help from the option table. Line 1 is pinned: scripts/release.sh
+ * checks for "static MCP", and the disclaimer test pins "Static analysis only".
  */
 export function renderHelp(version: string): string {
   const optionLines = OPTIONS.map((spec) => {

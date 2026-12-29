@@ -70,7 +70,7 @@ describe("CLI exit codes", () => {
     expect(code).toBe(2);
   });
 
-  it("no-tools fixture → 0 (coverage gaps do not fail; A0)", () => {
+  it("no-tools fixture → 0 (coverage gaps do not fail)", () => {
     silence();
     expect(main(["scan", fixture("no-tools.json"), "--format", "json"])).toBe(0);
   });

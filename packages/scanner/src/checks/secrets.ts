@@ -9,8 +9,8 @@ function isPlaceholder(value: string): boolean {
 }
 
 /**
- * Literal default inside `${VAR:-default}` (A1): the one place a placeholder
- * may hide a real secret (plan §4-A1). Returns null when absent/empty.
+ * Literal default inside `${VAR:-default}`: the one place a placeholder
+ * may hide a real secret. Returns null when absent/empty.
  */
 function placeholderDefault(value: string): string | null {
   const m = /^\$\{[^:}]+:-(.*)\}$/.exec(value.trim());
@@ -73,7 +73,7 @@ export const envSecretsCheck: Check = {
         ) {
           // Evidence is the LOCATION only; the value never leaves this function.
           // The detail names the key, not the pointer — the pointer field (and
-          // the summary renderer) carries the original-file location (A1).
+          // the summary renderer) carries the original-file location.
           out.push({
             status: "fail",
             pointer: leaf.pointer,

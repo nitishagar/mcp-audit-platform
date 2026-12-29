@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: read
-  security-events: write
 
 jobs:
   selftest:
@@ -21,8 +20,6 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile && pnpm --filter mcp-audit-scanner build
 
-      # Exercise the same mechanics the composite action performs, against the
-      # local build (the npm package may not be published yet).
       - name: Scanner exits 1 with SARIF on the vulnerable fixture
         run: |
           set +e
@@ -35,9 +32,67 @@ jobs:
           test -s selftest.sarif
           grep -q '"2.1.0"' selftest.sarif
 
-      # On main only: prove the GitHub code-scanning path works end to end.
-      - name: Upload SARIF (main only)
-        if: github.ref == 'refs/heads/main'
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+  # Runs action.yml itself, the way a caller would, against a packed tarball
+  # (the npm package may not be published yet).
+  action:
+    runs-on: ubuntu-latest
+    # Only this job uploads SARIF (on main).
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          sarif_file: selftest.sarif
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile && pnpm --filter mcp-audit-scanner build
+
+      - name: Pack the scanner
+        id: pack
+        working-directory: packages/scanner
+        run: |
+          tgz=$(npm pack --pack-destination "$RUNNER_TEMP" --ignore-scripts | tail -n 1)
+          echo "spec=file:$RUNNER_TEMP/$tgz" >> "$GITHUB_OUTPUT"
+
+      - id: vulnerable
+        uses: ./
+        continue-on-error: true
+        with:
+          config: packages/scanner/fixtures/vulnerable.json
+          version: ${{ steps.pack.outputs.spec }}
+          # Proves the code-scanning upload end to end, on main only.
+          upload-sarif: ${{ github.ref == 'refs/heads/main' }}
+
+      - id: clean
+        uses: ./
+        with:
+          config: |
+            packages/scanner/fixtures/clean.json
+          version: ${{ steps.pack.outputs.spec }}
+
+      - name: The action fails on findings and passes a clean config
+        env:
+          VULN_OUTCOME: ${{ steps.vulnerable.outcome }}
+          VULN_CODE: ${{ steps.vulnerable.outputs.exit-code }}
+          VULN_SARIF: ${{ steps.vulnerable.outputs.sarif-file }}
+          CLEAN_OUTCOME: ${{ steps.clean.outcome }}
+          CLEAN_CODE: ${{ steps.clean.outputs.exit-code }}
+        run: |
+          test "$VULN_OUTCOME" = failure
+          test "$VULN_CODE" = 1
+          test -s "$VULN_SARIF"
+          test "$CLEAN_OUTCOME" = success
+          test "$CLEAN_CODE" = 0
+
+      # The vulnerable step may fail by design, which would hide a failed
+      # upload, so check that code scanning really received this commit's SARIF.
+      - name: The SARIF reached code scanning (main only)
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          count=$(gh api "repos/$GITHUB_REPOSITORY/code-scanning/analyses?ref=$GITHUB_REF&per_page=20" \
+            --jq "[.[] | select(.commit_sha == \"$GITHUB_SHA\" and .tool.name == \"mcp-audit\")] | length")
+          test "$count" -gt 0

@@ -16,3 +16,13 @@ body:
       placeholder: 0.1.0
     validations:
       required: true
+  - type: input
+    id: client
+    attributes:
+      label: MCP client and config format
+      placeholder: Claude Code (.mcp.json), Cursor, VS Code, the GitHub Action, ...
+  - type: input
+    id: environment
+    attributes:
+      label: OS and Node version
+      placeholder: macOS 15, Node 22.22

@@ -6,7 +6,7 @@ import { HELP } from "../src/cli.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-describe("honesty disclaimer (I9, tool side)", () => {
+describe("honesty disclaimer (tool side)", () => {
   it("CLI --help carries the static-analysis disclaimer", () => {
     expect(HELP).toContain("Static analysis only");
     expect(HELP).toContain("not a penetration test");

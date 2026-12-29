@@ -84,7 +84,7 @@ export const descriptionPoisoningCheck: Check = {
         if (typeof desc === "string") {
           surfaces.push({ pointer: `servers[${i}].tools[${j}].description`, text: desc });
         }
-        // A3a: poisoning hides in NESTED inputSchema property descriptions too.
+        // Poisoning hides in NESTED inputSchema property descriptions too.
         collectDescriptions(
           (tool as { inputSchema?: unknown }).inputSchema,
           `servers[${i}].tools[${j}].inputSchema`,
@@ -127,10 +127,10 @@ function collectDescriptions(
 }
 
 /**
- * A3a ARG-03 (new): tool schemas that accept arbitrary input — inputSchema
+ * ARG-03: tool schemas that accept arbitrary input — inputSchema
  * missing, additionalProperties not false, or path/command/url-like string
  * params with no pattern/maxLength/enum. LOW severity and AGGREGATED to one
- * finding per server (plan §9.2 noise rule): most real servers confine
+ * finding per server: most real servers confine
  * server-side, so per-tool rows would be noise.
  */
 const PATH_PARAM_RE = /path|file|dir|cmd|command|url|uri/i;
@@ -143,8 +143,8 @@ export const inputSchemaCheck: Check = {
     const out: RawFinding[] = [];
     // Legacy native tools carry `params` name→type maps that cannot express
     // JSON-Schema constraints: for a server whose tools have no inputSchema
-    // at all the check is coverage-unassessable — NEVER a vacuous pass
-    // (red-team round 1 on this PR caught the empty-array version).
+    // at all the check is coverage-unassessable, NEVER a vacuous pass (an
+    // empty tools array once slipped through as a pass).
     const hasAnySchema = config.servers.some((server) => {
       const tools =
         server !== null && typeof server === "object" && Array.isArray(server.tools)

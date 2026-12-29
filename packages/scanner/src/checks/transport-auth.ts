@@ -11,8 +11,8 @@ function transportUnknown(server: { transport?: unknown; url?: unknown }): boole
 }
 
 /**
- * A2 AUTH-01: auth is PRESENT if the config carries any client-side
- * credential signal (plan §4-A2, verified shapes in R5):
+ * AUTH-01: auth is PRESENT if the config carries any client-side
+ * credential signal (shapes checked against each client's docs):
  * - an Authorization header, or a header named like api-key / token / auth;
  * - a placeholder reference in such a header (a reference exists; its
    resolution at runtime is NOT verified);
@@ -107,9 +107,9 @@ export const localhostBindingCheck: Check = {
 };
 
 /**
- * A2 AUTH-03: Origin validation is a SERVER-side property, never visible in
+ * AUTH-03: Origin validation is a SERVER-side property, never visible in
  * a client config — absence of the native field is coverage-unassessable
- * (stop failing every remote server, plan E3). CVE ref stays (informational).
+ * (it must not fail every remote server). The CVE ref stays, as information.
  */
 export const originValidationCheck: Check = {
   id: "AUTH-03",
@@ -150,7 +150,7 @@ export const originValidationCheck: Check = {
 };
 
 /**
- * A2 AUTH-04 (new): a remote server reached over plain http:// to a
+ * AUTH-04: a remote server reached over plain http:// to a
  * non-loopback host sends credentials in cleartext.
  */
 const LOOPBACK = /^(localhost|127\.0\.0\.1|\[::1\]|::1|0\.0\.0\.0)(:\d+)?$/i;

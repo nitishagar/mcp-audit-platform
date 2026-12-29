@@ -8,12 +8,12 @@ export interface RawFinding {
   /** Must already be redacted by the check (no secret values). */
   detail: string;
   /**
-   * Why this row is unassessable (A0). Defaults to "coverage": the property
+   * Why this row is unassessable. Defaults to "coverage": the property
    * cannot be determined from this input. The runner overrides to "input"
    * for gate/malformed/throw paths.
    */
   scope?: "input" | "coverage";
-  /** Extra evidence refs (e.g. advisory ids/CVEs, A5) merged into frameworkRefs. */
+  /** Extra evidence refs (e.g. advisory ids/CVEs) merged into frameworkRefs. */
   refs?: string[];
 }
 
@@ -25,7 +25,7 @@ export interface Check {
   /** One-line description for the coverage table and SARIF rules. */
   description: string;
   /**
-   * Applicability declaration (A0, anti-vacuous-pass): "tools" = at least one
+   * Applicability declaration, so no check passes vacuously: "tools" = at least one
    * server supplies tool schemas, else the check is coverage-unassessable;
    * "remote" = at least one remote server, else the check is not_applicable.
    * "servers" is guaranteed by the input gate.
@@ -39,8 +39,8 @@ export function serverLabel(index: number, name: unknown): string {
 }
 
 /**
- * Honest-unassessable row for a tool entry that cannot be assessed (A0
- * red-team fix): junk entries must never be silently skipped into a pass.
+ * Honest-unassessable row for a tool entry that cannot be assessed: junk
+ * entries must never be silently skipped into a pass.
  */
 export function unassessableToolEntry(
   serverIndex: number,

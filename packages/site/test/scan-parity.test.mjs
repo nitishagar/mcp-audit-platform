@@ -29,7 +29,7 @@ function fileMtimes(root, out) {
   return out;
 }
 
-// Fresh-build guard (I17, local mjs copy): dist-reading suites fail on a
+// Fresh-build guard (a local copy for .mjs tests): dist-reading suites fail on a
 // stale build — naming the rebuild command — and never rebuild in place.
 function assertFreshBuild() {
   const srcNewest = Math.max(...fileMtimes(resolve(scannerRoot, "src"), []));
@@ -142,10 +142,10 @@ function cliScanJson(file) {
 const allInputUnassessable = (checks) =>
   checks.length > 0 && checks.every((c) => c.status === "unassessable" && c.scope === "input");
 
-// Differential oracle (I13): the browser bundle and the CLI must agree on
+// Differential oracle: the browser bundle and the CLI must agree on
 // every corpus entry — checks and warnings byte-equal as JSON, or a gate on
 // both sides. Any divergence fails, naming the input and the field.
-describe("browser/CLI parity oracle (I13)", () => {
+describe("browser/CLI parity oracle", () => {
   beforeAll(() => {
     assertFreshBuild();
   });
@@ -182,7 +182,7 @@ describe("browser/CLI parity oracle (I13)", () => {
     expect(f?.id).toMatch(/^[0-9a-f]{12}$/);
   });
 
-  it("the bundle makes no network calls (CSP I10)", () => {
+  it("the bundle makes no network calls (CSP)", () => {
     for (const banned of ["fetch(", "XMLHttpRequest", "sendBeacon", "node:fs", "node:crypto"]) {
       expect(bundle.includes(banned), banned).toBe(false);
     }

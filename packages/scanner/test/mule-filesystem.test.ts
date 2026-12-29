@@ -8,7 +8,7 @@ import { main } from "../src/cli.js";
 import { auditConfig, loadConfigAny } from "../src/runner.js";
 
 /**
- * T1 golden (PLAN-PRODUCT-COMPLETE §9.4): the whole oracle in expected.json,
+ * Golden check: the whole oracle in expected.json,
  * per fixture — statuses, exit code, failRows ↔ SARIF results, double-run
  * byte equality across emitters, and per-fixture secret-leak assertions.
  * Companion to clients.test.ts (adapter mechanics + cross-runtime parity).
@@ -33,7 +33,7 @@ function audit(name: string) {
   return auditConfig(loaded.loaded.config, "test", loaded.loaded.pointerBases);
 }
 
-describe("T1 golden: mule fixtures against expected.json (M-1 depth)", () => {
+describe("golden: mule fixtures against expected.json", () => {
   for (const [name, expected] of Object.entries(oracle.fixtures)) {
     it(`${name}: full status map matches the oracle`, () => {
       const result = audit(name);

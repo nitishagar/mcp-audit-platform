@@ -38,7 +38,7 @@ function scanSarif(args: string[]): SarifNotifications {
   return JSON.parse(chunks.join("")) as SarifNotifications;
 }
 
-describe("SARIF output (I5)", () => {
+describe("SARIF output", () => {
   it("contains the fields code-scanning consumers require", () => {
     const sarif = JSON.parse(emitSarif(auditConfig(structuredClone(vulnerable), "0.1.0")));
     expect(sarif.$schema).toBe("https://json.schemastore.org/sarif-2.1.0.json");
@@ -151,13 +151,13 @@ describe("SARIF output (I5)", () => {
       writeFileSync(f, JSON.stringify({ mcpServers: { x: { type, url: "https://e.com/mcp" } } }));
       return f;
     };
-    // "http" is a known type (no warning); "sse-v9" warns (I4).
+    // "http" is a known type (no warning); "sse-v9" warns.
     const a = scanSarif(["scan", mk("sse-v9"), "--format", "sarif"]);
     const b = scanSarif(["scan", mk("http"), "--format", "sarif"]);
     expect(a.runs[0]?.results.length).toBe(b.runs[0]?.results.length);
   });
 
-  it("coverage-unassessable results carry scope and not_applicable emits no result (A0)", () => {
+  it("coverage-unassessable results carry scope and not_applicable emits no result", () => {
     const loaded = loadConfig(resolve(here, "../fixtures/no-tools.json"), 2 * 1024 * 1024);
     if (!("config" in loaded)) throw new Error("no-tools fixture failed to load");
     const result = auditConfig(loaded.config, "0.1.0");

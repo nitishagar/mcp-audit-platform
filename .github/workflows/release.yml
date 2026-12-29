@@ -2,18 +2,26 @@ name: Release
 
 on:
   push:
-    tags: ["v*"]
+    # vX.Y.Z and vX.Y.Z-pre only; the floating major tag (v0, v1) never matches.
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+
+# One run per tag at a time: a re-run waits instead of racing a live run.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
-  contents: write
-  id-token: write
+  contents: read
 
 jobs:
-  release:
+  # Installs the dev dependencies and runs their code, so it holds no
+  # secrets: a read-only token and no OIDC. Its only output is the tarball.
+  build:
     runs-on: ubuntu-latest
-    environment: npm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1  # v4
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with:
@@ -21,78 +29,63 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify
-      - name: Assert the tag matches the manifest version
-        run: |
-          tag="${GITHUB_REF_NAME#v}"
-          manifest="$(node -p "require('./packages/scanner/package.json').version")"
-          if [ "$tag" != "$manifest" ]; then
-            echo "::error::tag v$tag does not match package.json version $manifest"
-            exit 1
-          fi
-      - name: Publish to npm (trusted publishing / OIDC)
-        run: npm publish --access public
+      - name: Pack the scanner
         working-directory: packages/scanner
-      - name: Live npx smoke of the published package
         run: |
-          npx --yes "mcp-audit-scanner@${GITHUB_REF_NAME#v}" --version | grep -q "mcp-audit ${GITHUB_REF_NAME#v}"
-          npx --yes "mcp-audit-scanner@${GITHUB_REF_NAME#v}" --help | grep -q "static MCP"
-      - name: GitHub Release with the audit schema
-        run: |
-          gh release create "$GITHUB_REF_NAME" packages/scanner/audit.schema.json \
-            --title "$GITHUB_REF_NAME" --notes-from-tag
+          mkdir -p "$RUNNER_TEMP/package"
+          npm pack --pack-destination "$RUNNER_TEMP/package" --ignore-scripts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: package
+          path: ${{ runner.temp }}/package/*.tgz
+          if-no-files-found: error
+
+  # Publishes the tarball built above. It installs no project dependencies,
+  # so no third-party code runs next to the npm OIDC token.
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    # npm's trusted publisher is bound to this workflow file and environment.
+    environment: npm
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          # Full history, so release.sh can check the tag's commit is on main.
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      # Node 22 bundles npm 10; trusted publishing needs npm 11.5.1 or later.
+      - name: Install npm 11
+        run: npm install -g npm@11.21.3
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: package
+          path: ${{ runner.temp }}/package
+      - name: Publish, smoke-test and create the GitHub Release
+        run: bash scripts/release.sh "$GITHUB_REF_NAME" "$RUNNER_TEMP"/package/mcp-audit-scanner-*.tgz
         env:
           GH_TOKEN: ${{ github.token }}
 
-  # M-3 (PLAN-PRODUCT-COMPLETE §9.4 T3): exercise the PUBLISHED package end to
-  # end — seeded fake HOME, --discover across two configs of the same server
-  # at different pins (INV-02 must fire), --format all artifacts present.
   e2e-published:
     runs-on: ubuntu-latest
     needs: release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-      - name: Seed a fake HOME with two drifting configs
-        run: |
-          mkdir -p "$RUNNER_TEMP/home/.cursor" "$RUNNER_TEMP/proj/.mcp.json-tmp"
-          mkdir -p "$RUNNER_TEMP/proj"
-          cat > "$RUNNER_TEMP/home/.cursor/mcp.json" <<'JSON'
-          {"mcpServers": {"filesystem": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem@2.3.0", "$RUNNER_TEMP/sandbox"]}}}
-          JSON
-          cat > "$RUNNER_TEMP/proj/.mcp.json" <<'JSON'
-          {"mcpServers": {"filesystem": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem@2.1.0", "$RUNNER_TEMP/sandbox"]}}}
-          JSON
-          rm -rf "$RUNNER_TEMP/proj/.mcp.json-tmp"
-      - name: Run the published package over --discover
+      - name: Check the published package end to end
+        run: bash scripts/release-e2e.sh npx --yes --registry https://registry.npmjs.org/ "mcp-audit-scanner@${GITHUB_REF_NAME#v}"
         env:
-          MCP_AUDIT_DISCOVER_DIR: ${{ runner.temp }}/home
-        run: |
-          set +e
-          npx --yes "mcp-audit-scanner@${GITHUB_REF_NAME#v}" scan --discover --format all --out-dir e2e-out
-          code=$?
-          set -e
-          echo "exit=$code" >> "$GITHUB_STEP_SUMMARY"
-          # INV-02 is medium: below the default critical floor -> 0.
-          test "$code" -eq 0
-      - name: Assert the T3 oracle (both sources, INV-02 fired, report present)
-        run: |
-          node -e '
-            const r = require("./e2e-out/audit.json");
-            const sources = r.sources ?? [];
-            if (sources.length !== 2) throw new Error(`expected 2 sources, got ${sources.length}`);
-            const inv02 = r.checks.find((c) => c.checkId === "INV-02");
-            if (!inv02 || inv02.status !== "fail") throw new Error("INV-02 did not fire on the drifting pins");
-            const fs = require("node:fs");
-            for (const f of ["audit.json", "audit.sarif", "report.html", "summary.md"]) {
-              if (!fs.existsSync(`e2e-out/${f}`)) throw new Error(`missing ${f}`);
-            }
-            const html = fs.readFileSync("e2e-out/report.html", "utf8");
-            if (!html.includes("Executive summary")) throw new Error("report.html is not the A6 pack");
-            console.log("T3 oracle OK: 2 sources, INV-02 fired, full pack rendered");
-          '
+          RELEASE_E2E_OUT: e2e-out
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
         with:
           name: e2e-audit
           path: e2e-out/
