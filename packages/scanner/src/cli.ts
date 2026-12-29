@@ -75,7 +75,7 @@ class HelpExit {
   constructor(readonly code: number) {}
 }
 
-/** Single stderr writer (I1): every CLI error routes through redaction. */
+/** Single stderr writer: every CLI error routes through redaction. */
 export function fail(msg: string): void {
   console.error(`mcp-audit: ${redactString(msg)}`);
 }
@@ -138,7 +138,7 @@ function parseArgs(argv: string[]): { configPaths: string[]; options: Options } 
       console.log(`mcp-audit ${VERSION}`);
       throw new HelpExit(0);
     }
-    // Every flag is recognised through the option table (I6).
+    // Every flag is recognised through the option table.
     const spec = FLAG_BY_NAME.get(arg);
     if (spec === undefined) {
       if (arg.startsWith("--")) throw new UsageError(`unknown flag: ${arg}\n${HELP}`);
@@ -261,7 +261,7 @@ function parseArgs(argv: string[]): { configPaths: string[]; options: Options } 
   return { configPaths, options };
 }
 
-/** Suppression reference date: --as-of, else UTC today (I10/I14). */
+/** Suppression reference date: --as-of, else UTC today. */
 function resolveAsOf(options: Options): string {
   return options.asOf ?? new Date().toISOString().slice(0, 10);
 }
@@ -404,7 +404,7 @@ function attachTools(servers: McpServer[], toolsPath: string, maxBytes: number):
   return null;
 }
 
-/** Single-path scan: today's code path, byte-identical (I5). */
+/** Single-path scan: the original code path, with byte-identical output. */
 function runSingle(configPath: string, options: Options): number {
   // Suppressions load first: any error exits 2 before any output.
   let supp: { set: SuppressionSet; warnings: string[] } | null = null;
@@ -465,7 +465,7 @@ interface MultiLoad {
 }
 
 /**
- * Load every named path in argv order (I5): symlinks refused first (order
+ * Load every named path in argv order: symlinks refused first (order
  * cannot matter), realpath dedup with a warning, load failures recorded.
  * Shared by multi-path scan (partial results survive) and baseline (any
  * failure aborts, since a partial baseline would be fail-open).
@@ -521,7 +521,7 @@ function loadMultiPaths(configPaths: string[], options: Options): MultiLoad {
 }
 
 /**
- * Multi-path scan (I5): every positional is honoured in one run. Symlinks
+ * Multi-path scan: every positional is honoured in one run. Symlinks
  * are refused wherever they appear (before any dedup, so order cannot
  * matter); duplicates are scanned once with a warning; unreadable files
  * become inputErrors (exit 2) without hiding the other files' findings.
@@ -591,7 +591,7 @@ function runMulti(configPaths: string[], options: Options): number {
 }
 
 /**
- * Baseline generation (I10): accept the current findings into a suppression
+ * Baseline generation: accept the current findings into a suppression
  * file. Not a gate — exit 0 on a successful write, 2 on input or write
  * errors, never 1. Carries applied entries unchanged, adds one new entry
  * per unsuppressed fail finding, drops expired and unmatched entries with
@@ -748,7 +748,7 @@ function runReport(auditPath: string, options: Options): number {
   }
   const parsed = file.parsed as Partial<AuditResult>;
   // Full shape validation: a hostile audit.json must exit 2 cleanly, never
-  // crash the renderer or smuggle markup into a buyer deliverable (M2).
+  // crash the renderer or smuggle markup into a client deliverable.
   const SEVERITIES = new Set(["critical", "high", "medium", "low"]);
   const SCOPES = new Set(["input", "coverage"]);
   const valid = (() => {
@@ -826,7 +826,7 @@ function runReport(auditPath: string, options: Options): number {
   }
   // Allow-list rebuild: unknown top-level keys are dropped (a hostile file
   // cannot smuggle keys into re-rendered output), and every carried string
-  // is re-redacted — the file's provenance is unknown (I4 trust boundary).
+  // is re-redacted, because nobody knows where the file came from.
   const result: AuditResult = {
     tool: redactString(parsed.tool as string),
     toolVersion: redactString(parsed.toolVersion as string),
@@ -888,7 +888,7 @@ function mainInner(argv: string[]): number {
   if (options.discover) {
     return runDiscover(options);
   }
-  // N = 1 takes today's path unchanged (I5 byte rule); N ≥ 2 merges.
+  // One path keeps the original code path (and its exact bytes); two or more merge.
   if (configPaths.length === 1) {
     return runSingle(configPaths[0] as string, options);
   }
@@ -896,7 +896,7 @@ function mainInner(argv: string[]): number {
 }
 
 /**
- * Totally-ordered entry point (I2): usage problems exit 2 with usage on
+ * Totally-ordered entry point: usage problems exit 2 with usage on
  * stderr; anything else unexpected exits 2 with one redacted line and no
  * raw stack. MCP_AUDIT_DEBUG=1 additionally prints the redacted stack.
  */

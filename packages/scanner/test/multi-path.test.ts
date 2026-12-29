@@ -50,7 +50,7 @@ function findingIds(parsed: ScanJson): string[] {
   return parsed.checks.flatMap((c) => c.findings.map((f) => f.id)).sort();
 }
 
-describe("multi-path scans (I5)", () => {
+describe("multi-path scans", () => {
   it("N=1 output equals the golden bytes", () => {
     const chunks: string[] = [];
     vi.spyOn(process.stdout, "write").mockImplementation(((c: unknown) => {
@@ -219,7 +219,7 @@ describe("multi-path scans (I5)", () => {
   });
 });
 
-describe("stable finding IDs across machines and spellings (I10/I14)", () => {
+describe("stable finding IDs across machines and spellings", () => {
   const A = { mcpServers: { fs: { command: "npx", args: ["-y", "pkg@1.0.0"] } } };
   const B = { mcpServers: { fs: { command: "npx", args: ["-y", "pkg@2.0.0"] } } };
 

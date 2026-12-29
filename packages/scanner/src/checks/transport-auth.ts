@@ -11,8 +11,8 @@ function transportUnknown(server: { transport?: unknown; url?: unknown }): boole
 }
 
 /**
- * A2 AUTH-01: auth is PRESENT if the config carries any client-side
- * credential signal (plan §4-A2, verified shapes in R5):
+ * AUTH-01: auth is PRESENT if the config carries any client-side
+ * credential signal (shapes checked against each client's docs):
  * - an Authorization header, or a header named like api-key / token / auth;
  * - a placeholder reference in such a header (a reference exists; its
    resolution at runtime is NOT verified);

@@ -2,7 +2,7 @@ import { type Dirent, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 /**
- * Fresh-build guard (I17): tests that spawn `node dist/…`, import `dist`, or
+ * Fresh-build guard: tests that spawn `node dist/…`, import `dist`, or
  * pack must fail on a stale build — naming the rebuild command — never pass
  * on yesterday's bytes and never rebuild in place (vitest workers + the
  * parallel `pnpm -r` packages only read the shared `dist`).

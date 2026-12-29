@@ -1,5 +1,5 @@
 /**
- * Programmatic API (I11): the CLI's verdicts without the CLI. Importing this
+ * Programmatic API: the CLI's verdicts without the CLI. Importing this
  * module has no side effects — it never reads argv, writes output, or exits —
  * and it never imports the CLI, launcher, or option table. Anything not
  * exported here is internal and may change.

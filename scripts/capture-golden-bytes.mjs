@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Capture golden stdout bytes + exit codes for the single-path byte rule (I5).
+// Capture golden stdout bytes + exit codes, so single-path output can be
+// checked byte for byte.
 // Repo-only helper: NOT shipped in the package `files`.
 //
 // Usage (from the repo root):

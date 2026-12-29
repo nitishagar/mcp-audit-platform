@@ -24,7 +24,7 @@ import { sourceKey, sourceRootsFrom } from "../core/source-key.js";
 import type { MergeFile } from "../merge.js";
 
 /**
- * A4 discovery (plan §4-A4): read-only scan of the well-known client config
+ * Discovery: a read-only scan of the well-known client config
  * paths. Missing files are skipped silently; unreadable ones surface as
  * warnings (path only, never content). Paths verified against vendor docs
  * in research R5 — notably Claude Desktop has NO documented Linux path.
@@ -46,18 +46,18 @@ export function wellKnownPaths(roots: DiscoverRoots = discoveryRoots()): Discove
   const add = (path: string, format: ClientFormat, label: string): void => {
     paths.push({ path, format, label });
   };
-  // Claude Code: user/local scopes live in ~/.claude.json (R5 §2).
+  // Claude Code: user/local scopes live in ~/.claude.json.
   add(home(".claude.json"), "claude-code", "claude-code (user/local scopes)");
   // Project-level .mcp.json (project root).
   add(root(".mcp.json"), "mcp-servers", "claude-code (project .mcp.json)");
-  // Cursor: global + project (R5 §3).
+  // Cursor: global + project.
   add(home(join(".cursor", "mcp.json")), "cursor", "cursor (global)");
   add(root(join(".cursor", "mcp.json")), "cursor", "cursor (project)");
-  // VS Code: workspace file (R5 §4 — no documented user-level path).
+  // VS Code: workspace file (no documented user-level path).
   add(root(join(".vscode", "mcp.json")), "vscode", "vscode (workspace)");
-  // Windsurf (R5 §5).
+  // Windsurf.
   add(home(join(".codeium", "windsurf", "mcp_config.json")), "windsurf", "windsurf");
-  // Claude Desktop: macOS and Windows only — no Linux build exists (R5 §1).
+  // Claude Desktop: macOS and Windows only — no Linux build exists.
   if (process.platform === "darwin") {
     add(
       home(join("Library", "Application Support", "Claude", "claude_desktop_config.json")),
@@ -80,13 +80,13 @@ export interface DiscoverResult {
   config: NormalizedConfig;
   sources: { file: string; format: ClientFormat; servers: number }[];
   warnings: string[];
-  /** Per-file audits for the merge (I5); empty files contribute sources only. */
+  /** Per-file audits for the merge; empty files contribute sources only. */
   files: MergeFile[];
   /** File-level read warnings (unreadable, symlink, malformed). */
   readWarnings: string[];
 }
 
-/** Read one file's config through the guarded reader (I3, same as explicit paths). */
+/** Read one file's config through the guarded reader (the same one explicit paths use). */
 function readOne(
   file: DiscoveredFile,
   maxBytes: number,
@@ -102,19 +102,19 @@ function readOne(
   | null {
   if (!existsSync(file.path)) return null; // missing = silent skip (plan A4)
   // The guarded reader lstats (no symlink following), refuses symlinks and
-  // FIFOs, and enforces the cap — its errors become warnings (I3).
+  // FIFOs, and enforces the cap — its errors become warnings.
   const loaded = readJsonFile(file.path, maxBytes);
   if ("error" in loaded) {
     return { warning: redactString(loaded.error.message) };
   }
   try {
     const { config, warnings, empty } = normalizeFile(loaded.parsed, file.format);
-    // sources[].file is the canonical source key (I10): stable across
-    // machines and path spellings, and always redacted (I1).
+    // sources[].file is the canonical source key: stable across
+    // machines and path spellings, and always redacted.
     const source = { file: key, format: file.format, servers: config.servers.length };
     if (empty) {
       // A valid zero-server file is zero-found: a sources entry with no
-      // warning, so "nothing to audit" stays exit 0 (I3).
+      // warning, so "nothing to audit" stays exit 0.
       return { servers: [], source: { ...source, servers: 0 }, warnings: [], empty: true };
     }
     for (const s of config.servers) {
@@ -164,7 +164,7 @@ export function discoverConfigs(
     }
     servers.push(...r.servers);
     sources.push(r.source);
-    // Adapter warnings travel with the file that produced them (I3).
+    // Adapter warnings travel with the file that produced them.
     for (const w of r.warnings) warnings.push(`${redactString(file.path)}: ${w}`);
     if (!r.empty) {
       files.push({
@@ -183,7 +183,7 @@ export function discoverConfigs(
         (b as { _sourceFile?: string })._sourceFile ?? "",
       ) || cmp(a._pointerBase, b._pointerBase),
   );
-  // Sources follow the canonical key order, independent of machine paths (I14).
+  // Sources follow the canonical key order, independent of machine paths.
   sources.sort((a, b) => cmp(a.file, b.file));
   return { config: { servers }, sources, warnings, files, readWarnings };
 }

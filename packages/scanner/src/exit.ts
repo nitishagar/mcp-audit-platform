@@ -2,11 +2,11 @@ import type { AuditResult } from "./audit.js";
 import { SEVERITY_RANK, type Severity } from "./schema.js";
 
 /**
- * The exit-code total order (I2), shared by the CLI and the API so saved
- * results recompute the run's exit (I15): input-unassessable → 2 (including
+ * The exit-code total order, shared by the CLI and the API so saved
+ * results recompute the run's exit: input-unassessable → 2 (including
  * a non-empty `inputErrors`); a fail finding at or above `--fail-on` → 1;
  * `--strict` with coverage-unassessable → 2; else 0. Suppressed findings
- * never count toward the threshold (I10), and never change an exit 2.
+ * never count toward the threshold, and never change an exit 2.
  */
 export function exitCodeFor(result: AuditResult, failOn: Severity, strict: boolean): number {
   const findings = result.checks.flatMap((c) => c.findings);

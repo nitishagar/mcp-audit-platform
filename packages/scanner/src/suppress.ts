@@ -153,7 +153,7 @@ export function parseSuppressions(parsed: unknown): ParseSuppressions {
  * `fail` finding is checked by id first, then by checkId|pointer. Expired
  * entries do not apply; unassessable findings are never suppressed. Every
  * entry state warns (redacted). Sets schemaVersion "2.1" and
- * suppressedCount whenever called — the one version rule (I15).
+ * suppressedCount whenever called — the one version rule.
  */
 export function applySuppressions(
   result: AuditResult,

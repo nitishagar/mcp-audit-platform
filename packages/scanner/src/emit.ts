@@ -47,7 +47,7 @@ const SARIF_LEVEL: Record<string, string> = {
   low: "note",
 };
 
-/** GitHub's per-run result limit; SARIF stays within it with a notice (I9). */
+/** GitHub's per-run result limit; SARIF stays within it with a notice. */
 export const SARIF_RESULT_CAP = 25_000;
 
 const SARIF_LEVEL_RANK: Record<string, number> = { error: 0, warning: 1, note: 2 };
@@ -65,9 +65,9 @@ function encodeArtifactUri(raw: string): string {
 
 /** SARIF 2.1.0 with the fields code-scanning consumers require. */
 export function emitSarif(result: AuditResult, sourcePath?: string): string {
-  // rules.ts is the single source for rule help (C3): short text = the check
+  // rules.ts is the single source for rule help: short text = the check
   // description, full/help = the rationale + remediation. Each helpUri
-  // anchors to its rule's section in docs/rules.md (I8).
+  // anchors to its rule's section in docs/rules.md.
   const rules = CHECKS.map((c) => {
     const meta = ruleMeta(c.id);
     return {
@@ -79,7 +79,7 @@ export function emitSarif(result: AuditResult, sourcePath?: string): string {
       helpUri: `${RULES_DOC_URL}#${c.id.toLowerCase()}`,
     };
   });
-  // Per-finding artifact (I9): a finding whose pointer carries a `<key>::`
+  // Per-finding artifact: a finding whose pointer carries a `<key>::`
   // prefix points at its own file; otherwise the passed source path; else a
   // fixed reference (JSON pointers are not URIs, so the old fallback is gone).
   const keys = (result.sources ?? []).map((s) => s.file).sort((a, b) => b.length - a.length);
@@ -108,7 +108,7 @@ export function emitSarif(result: AuditResult, sourcePath?: string): string {
     partialFingerprints: { primaryLocationLineHash: f.id },
     properties: { severity: f.severity, pointer: f.pointer, frameworkRefs: f.frameworkRefs },
   }));
-  // Unassessable checks are reported, never dropped (I1). Level "note":
+  // Unassessable checks are reported, never dropped. Level "note":
   // GitHub documents only error/warning/note and surfaces "none" as open alerts.
   // not_applicable checks emit no result by design.
   const unassResults = allUnassessable(result).map(({ finding: f, scope }) => ({

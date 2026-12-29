@@ -12,7 +12,7 @@ const repoRoot = resolve(here, "../../..");
 
 const CHECK_ID = /^[A-Z]{3,4}-[0-9]{2}$/;
 
-describe("check list single source (I7)", () => {
+describe("check list single source", () => {
   it("README table, dropdown, rules.md, SEVERITY_MAP and RULES each equal CHECK_IDS", () => {
     expect(CHECK_IDS).toHaveLength(17);
 

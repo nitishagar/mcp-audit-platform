@@ -28,7 +28,7 @@ function validate(name: string, json: string) {
   expect(true).toBe(true);
 }
 
-describe("audit.schema.json (A0)", () => {
+describe("audit.schema.json", () => {
   it("every fixture's JSON output validates", () => {
     for (const name of AUDIT_FIXTURES) {
       const loaded = loadConfig(fixture(name), 2 * 1024 * 1024);

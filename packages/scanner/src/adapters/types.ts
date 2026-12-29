@@ -3,7 +3,7 @@ import type { McpConfig, McpServer } from "../schema.js";
 /**
  * A1: adapters turn real client config files into the normalized shape the
  * checks run over, while findings keep pointing at the ORIGINAL file
- * location (plan §4-A1). `_pointerBase` is the original JSON path of the
+ * location. `_pointerBase` is the original JSON path of the
  * server entry (e.g. `mcpServers.filesystem`); the runner rewrites
  * `servers[i]` prefixes to it after checks run.
  */

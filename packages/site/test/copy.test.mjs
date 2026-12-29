@@ -17,7 +17,7 @@ function builtHtml() {
 
 const tiers = JSON.parse(readFileSync(resolve(here, "../src/tiers.json"), "utf8"));
 
-describe("site copy (I7/I9/I6)", () => {
+describe("site copy", () => {
   it("every tier renders name, scope, deliverables, price, turnaround", () => {
     const html = builtHtml();
     for (const tier of tiers) {
@@ -76,7 +76,7 @@ describe("C3/C6 site content", () => {
     expect(docs).toContain("security-events: write");
   });
 
-  it("docs.html mentions no unknown flags (I6, option-table single source)", async () => {
+  it("docs.html mentions no unknown flags (the option table is the single source)", async () => {
     const { OPTIONS, EXTERNAL_FLAG_ALLOWLIST } = await import("../../scanner/dist/options.js");
     const known = new Set([...OPTIONS.map((o) => o.flag), ...EXTERNAL_FLAG_ALLOWLIST]);
     const docs = readFileSync(resolve(distDir, "docs.html"), "utf8");
@@ -121,7 +121,7 @@ describe("C2: tier CTAs, I11 promises, security headers", () => {
     }
   });
 
-  it("every deliverable has a mechanism entry in promises.json (I11)", () => {
+  it("every deliverable has a mechanism entry in promises.json", () => {
     for (const tier of tiers) {
       for (const d of tier.deliverables) {
         expect(promises, `${tier.name}: ${d}`).toHaveProperty([d]);

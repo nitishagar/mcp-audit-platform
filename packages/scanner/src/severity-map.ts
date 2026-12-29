@@ -6,7 +6,7 @@ export const FRAMEWORK = "OWASP MCP Top 10 v2025-beta" as const;
 export interface SeverityEntry {
   category: string;
   severity: Severity;
-  /** Informational CVE refs from research; severity derives from category only (B8). */
+  /** Informational CVE refs from research; severity derives from category only. */
   cveRefs: string[];
 }
 

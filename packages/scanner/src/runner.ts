@@ -13,7 +13,7 @@ export {
   DEFAULT_MAX_BYTES,
 } from "./audit.js";
 export type { AuditResult, LoadError } from "./audit.js";
-// Re-exported so the CLI, tests and discover share one guarded reader (I3);
+// Re-exported so the CLI, tests and discover share one guarded reader;
 // discover imports the core module directly to avoid a runner→adapters cycle.
 export { readJsonFile } from "./core/read-json.js";
 

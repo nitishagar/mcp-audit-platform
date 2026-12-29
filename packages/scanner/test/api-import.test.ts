@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 // below proves a first import has no side effects, which requires a fresh
 // module execution in this worker.
 
-describe("package import (I11)", () => {
+describe("package import", () => {
   it("importing the API writes nothing and exposes the documented surface", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     const err = vi.spyOn(console, "error").mockImplementation(() => {});

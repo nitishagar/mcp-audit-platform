@@ -11,9 +11,9 @@ function nameLooksDestructive(name: unknown): boolean {
 }
 
 /**
- * A2 PRIV-01 destructive decision. Vendor `annotations` win (MCP spec,
- * verified in R5 §6): destructiveHint defaults TRUE when the tool is not
- * read-only, and is meaningless when readOnlyHint is true. Name heuristics
+ * PRIV-01 destructive decision. Vendor `annotations` win (MCP spec):
+ * destructiveHint defaults TRUE when the tool is not read-only, and is
+ * meaningless when readOnlyHint is true. Name heuristics
  * apply only when the tool carries no annotations.
  */
 function isDestructive(tool: { name?: unknown; annotations?: unknown }): boolean {
@@ -31,7 +31,7 @@ function isDestructive(tool: { name?: unknown; annotations?: unknown }): boolean
 }
 
 /**
- * PRIV-01 (A2): destructive tools need a human approval gate. Whether the
+ * PRIV-01: destructive tools need a human approval gate. Whether the
  * CLIENT prompts for approval is a client-side policy a config cannot prove
  * — that part is an honest unassessable row, not an assumed "no gate".
  */

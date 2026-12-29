@@ -8,7 +8,7 @@ import { main } from "../src/cli.js";
 import { auditConfig, loadConfigAny } from "../src/runner.js";
 
 /**
- * T1 golden (PLAN-PRODUCT-COMPLETE §9.4): the whole oracle in expected.json,
+ * Golden check: the whole oracle in expected.json,
  * per fixture — statuses, exit code, failRows ↔ SARIF results, double-run
  * byte equality across emitters, and per-fixture secret-leak assertions.
  * Companion to clients.test.ts (adapter mechanics + cross-runtime parity).

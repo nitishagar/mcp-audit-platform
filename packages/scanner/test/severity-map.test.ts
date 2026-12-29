@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CHECK_IDS } from "../src/checks/index.js";
 import { FRAMEWORK, SEVERITY_MAP, severityFor } from "../src/severity-map.js";
 
-describe("severity map (I3)", () => {
+describe("severity map", () => {
   it("pins the OWASP MCP Top 10 beta framework", () => {
     expect(FRAMEWORK).toBe("OWASP MCP Top 10 v2025-beta");
   });

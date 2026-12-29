@@ -8,7 +8,7 @@ export interface RawFinding {
   /** Must already be redacted by the check (no secret values). */
   detail: string;
   /**
-   * Why this row is unassessable (A0). Defaults to "coverage": the property
+   * Why this row is unassessable. Defaults to "coverage": the property
    * cannot be determined from this input. The runner overrides to "input"
    * for gate/malformed/throw paths.
    */
@@ -25,7 +25,7 @@ export interface Check {
   /** One-line description for the coverage table and SARIF rules. */
   description: string;
   /**
-   * Applicability declaration (A0, anti-vacuous-pass): "tools" = at least one
+   * Applicability declaration, so no check passes vacuously: "tools" = at least one
    * server supplies tool schemas, else the check is coverage-unassessable;
    * "remote" = at least one remote server, else the check is not_applicable.
    * "servers" is guaranteed by the input gate.

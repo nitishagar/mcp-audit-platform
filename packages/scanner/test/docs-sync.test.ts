@@ -12,7 +12,7 @@ const rootReadme = readFileSync(resolve(here, "../../../README.md"), "utf8");
 const FLAG_TOKEN = /--[a-z][a-z-]+/g;
 const KNOWN = new Set([...OPTIONS.map((o) => o.flag), ...EXTERNAL_FLAG_ALLOWLIST]);
 
-describe("docs track the parser (I6)", () => {
+describe("docs track the parser", () => {
   it("0 unknown flags in either README", () => {
     for (const [name, content] of [
       ["scanner README", scannerReadme],
@@ -53,9 +53,10 @@ const read = (rel: string): string => readFileSync(resolve(repoRoot, rel), "utf8
 
 describe("public docs and repo config agree with what runs", () => {
   // Internal planning references (plan sections, invariant and step tags)
-  // mean nothing to readers. Check IDs such as INV-02 do not match.
+  // mean nothing to readers. Check IDs such as INV-02 do not match, and the
+  // pattern is spelled so that this file does not match itself.
   const JARGON =
-    /PLAN-PRODUCT-COMPLETE|plan §|R5 §|§9\.|\((I|A|B|C|D|M|P|T|S|Q)[0-9]+[a-z]?\)|\((I|A)[0-9]+[a-z]?[,/ ]|\b(M|D|B|C)-[0-9]+\b|\bT[1-3]\b|\bA[0-6][a-z]?\b|\bI[0-9]{1,2}\b/;
+    /PLAN-PRODUCT-COMPLET[E]|plan \u00a7|R5 \u00a7|\u00a79\.|\((I|A|B|C|D|M|P|T|S|Q)[0-9]+[a-z]?\)|\((I|A)[0-9]+[a-z]?[,/ ]|\b(M|D|B|C)-[0-9]+\b|\bT[1-3]\b|\bA[0-6][a-z]?\b|\bI[0-9]{1,2}\b/;
 
   it("public docs carry no internal planning references", () => {
     for (const doc of [

@@ -20,7 +20,7 @@ function statuses(result: ReturnType<typeof auditConfig>): Map<string, string> {
   return new Map(result.checks.map((c) => [c.checkId, c.status]));
 }
 
-describe("INV-01 derives pinning from the launch command (A2)", () => {
+describe("INV-01 derives pinning from the launch command", () => {
   const cases: {
     name: string;
     server: Record<string, unknown>;
@@ -167,7 +167,7 @@ describe("INV-01 derives pinning from the launch command (A2)", () => {
   }
 });
 
-describe("LOG-01 is coverage on client configs (A2)", () => {
+describe("LOG-01 is coverage on client configs", () => {
   const cases: {
     name: string;
     server: Record<string, unknown>;
@@ -191,7 +191,7 @@ describe("LOG-01 is coverage on client configs (A2)", () => {
   }
 });
 
-describe("AUTH-01 reads real credential signals (A2)", () => {
+describe("AUTH-01 reads real credential signals", () => {
   const base = { name: "r", transport: "http", url: "https://api.example.com" };
   const cases: {
     name: string;
@@ -234,7 +234,7 @@ describe("AUTH-01 reads real credential signals (A2)", () => {
   }
 });
 
-describe("AUTH-03 stops failing client configs (A2)", () => {
+describe("AUTH-03 stops failing client configs", () => {
   it("no native originValidation → coverage-unassessable, never fail", () => {
     const out = originValidationCheck.run({
       servers: [{ name: "r", transport: "http", url: "https://api.example.com" }],
@@ -283,7 +283,7 @@ describe("AUTH-04 TLS (new, A2)", () => {
   }
 });
 
-describe("PRIV-01 prefers vendor annotations (A2, spec semantics)", () => {
+describe("PRIV-01 prefers vendor annotations (spec semantics)", () => {
   const ann = (v: Record<string, unknown>) => ({ name: "t", annotations: v, params: {} });
   it("destructiveHint true → fail; readOnlyHint true → pass", () => {
     const failOut = destructiveToolsCheck.run({
@@ -372,7 +372,7 @@ describe("PRIV-03/PRIV-04 (new, A2)", () => {
   });
 });
 
-describe("ARG-03 aggregated schema strictness (A3a)", () => {
+describe("ARG-03 aggregated schema strictness", () => {
   const namedSchema = (extra: Record<string, unknown>) => ({
     name: "x",
     tools: [
@@ -427,7 +427,7 @@ describe("ARG-03 aggregated schema strictness (A3a)", () => {
   });
 });
 
-describe("SUP-01 bundled advisories (A5)", () => {
+describe("SUP-01 bundled advisories", () => {
   it("mcp-remote@0.1.15 is covered -> fail with the CVE ref", () => {
     const out = supplyChainCheck.run({
       servers: [
@@ -479,7 +479,7 @@ describe("SUP-01 bundled advisories (A5)", () => {
   });
 });
 
-describe("SEC-02 token boundary (I1)", () => {
+describe("SEC-02 token boundary", () => {
   it("boundary: SEC-02 fails for a config holding each token form", () => {
     for (const token of TOKEN_STRINGS) {
       const result = auditConfig(
@@ -520,7 +520,7 @@ describe("A2 registry invariants", () => {
       expect(CHECK_IDS.filter((x) => x === id)).toHaveLength(1);
     }
   });
-  it("localhostBindingCheck unchanged on normalized url (A2 plan)", () => {
+  it("localhostBindingCheck unchanged on normalized url", () => {
     const out = localhostBindingCheck.run({
       servers: [{ name: "r", transport: "http", url: "http://0.0.0.0:8080" }],
     });

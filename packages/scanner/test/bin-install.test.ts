@@ -10,7 +10,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const pkgDir = resolve(here, "..");
 const pkg = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8")) as { version: string };
 
-/** Recursive mtime map of dist/, to prove the test never rebuilds (I17). */
+/** Recursive mtime map of dist/, to prove the test never rebuilds. */
 function distMtimes(): Map<string, number> {
   const out = new Map<string, number>();
   const walk = (dir: string): void => {
@@ -29,11 +29,11 @@ let projDir = "";
 let tgz = "";
 let beforeMtimes = new Map<string, number>();
 
-describe("installed bin (I12) + stdout completeness (I2)", () => {
+describe("installed bin + stdout completeness", () => {
   beforeAll(() => {
     assertFreshBuild(pkgDir);
     beforeMtimes = distMtimes();
-    // Pack to a per-test temp dir; never touch dist (I17).
+    // Pack to a per-test temp dir; never touch dist.
     packDir = mkdtempSync(join(tmpdir(), "bin-pack-"));
     const pack = spawnSync("npm", ["pack", "--pack-destination", packDir, "--ignore-scripts"], {
       cwd: pkgDir,

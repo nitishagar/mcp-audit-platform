@@ -5,11 +5,11 @@ export const ID_SCHEME = "v1" as const;
 export type Severity = "critical" | "high" | "medium" | "low";
 export type CheckStatus = "pass" | "fail" | "unassessable" | "not_applicable";
 /**
- * Why a check is unassessable (spec amendment, PLAN-PRODUCT-COMPLETE §1):
+ * Why a check is unassessable:
  * - "input": the input itself could not be read/understood (gate failure,
  *   malformed server entry, or the check threw). Exit-code effect (2).
  * - "coverage": the property cannot be determined from this input type.
- *   Reported, never pass (I1), no exit-code effect (--strict opts into 2).
+ *   Reported, never pass, no exit-code effect (--strict opts into 2).
  */
 export type UnassessableScope = "input" | "coverage";
 
@@ -23,7 +23,7 @@ export const SEVERITY_RANK: Record<Severity, number> = {
   critical: 3,
 };
 
-/** A user's stated reason for accepting a finding (I10): visible, never silent. */
+/** A user's stated reason for accepting a finding: visible, never silent. */
 export interface SuppressedMark {
   reason: string;
   /** The matching selector: a finding id, or `checkId|pointer`. */
@@ -45,7 +45,7 @@ export interface Finding {
   unmapped?: boolean;
   /** Present on unassessable findings: why we could not assess. */
   scope?: UnassessableScope;
-  /** Present when a user suppression matched this finding (I10). */
+  /** Present when a user suppression matched this finding. */
   suppressed?: SuppressedMark;
 }
 

@@ -61,7 +61,7 @@ describe("input-validation gate", () => {
   });
 });
 
-describe("check statuses (I1)", () => {
+describe("check statuses", () => {
   it("clean fixture: pass/not_applicable plus ARG-03 legacy coverage, zero fails", () => {
     const loaded = loadConfig(fixture("clean.json"), 2 * 1024 * 1024);
     if (!("config" in loaded)) throw new Error("clean fixture failed to load");
@@ -84,7 +84,7 @@ describe("check statuses (I1)", () => {
     expect(findings.filter((f) => f.checkId === "ARG-03")).toHaveLength(1);
   });
 
-  it("no tool schemas: tool checks are coverage-unassessable, never pass (A0/E2)", () => {
+  it("no tool schemas: tool checks are coverage-unassessable, never pass", () => {
     const loaded = loadConfig(fixture("no-tools.json"), 2 * 1024 * 1024);
     if (!("config" in loaded)) throw new Error("no-tools fixture failed to load");
     const result = auditConfig(loaded.config, "test");
@@ -105,7 +105,7 @@ describe("check statuses (I1)", () => {
     expect(byId.get("LOG-01")?.status).toBe("pass");
   });
 
-  it("malformed server entry (no transport keys) is input-scoped, not coverage (A0)", () => {
+  it("malformed server entry (no transport keys) is input-scoped, not coverage", () => {
     const raw = JSON.parse(readFileSync(fixture("mixed.json"), "utf8"));
     const result = auditConfig(raw, "test");
     expect(result.checks.every((c) => c.status === "unassessable" && c.scope === "input")).toBe(
@@ -121,7 +121,7 @@ describe("check statuses (I1)", () => {
     expect(fails.length).toBeGreaterThan(0);
     expect(fails.some((f) => f.severity === "critical")).toBe(true);
     expect(fails.every((f) => f.frameworkRefs.length > 0)).toBe(true);
-    // Every finding traces to an executed check with evidence (I1).
+    // Every finding traces to an executed check with evidence.
     expect(fails.every((f) => f.checkId && f.pointer && f.detail)).toBe(true);
   });
 
@@ -135,14 +135,14 @@ describe("check statuses (I1)", () => {
   });
 });
 
-describe("junk tool entries (A0 red-team fix)", () => {
+describe("junk tool entries", () => {
   const junkCases: [string, unknown][] = [
     ["null entry", [null]],
     ["bare object entry", [{}]],
     ["mixed junk and real", [null, { name: "read_file", description: "Reads." }]],
   ];
   for (const [label, tools] of junkCases) {
-    it(`tools with ${label} never yield a tool-check pass (I1)`, () => {
+    it(`tools with ${label} never yield a tool-check pass`, () => {
       const raw = {
         servers: [
           {

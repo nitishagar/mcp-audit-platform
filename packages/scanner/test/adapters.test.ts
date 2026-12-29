@@ -26,7 +26,7 @@ const claudeCode = {
   mcpServers: { globalfs: { url: "https://api.example.com/mcp" } },
 };
 
-describe("format detection (A1)", () => {
+describe("format detection", () => {
   it("detects mcpServers / vscode servers / native servers / claude-code projects", () => {
     expect(detectFormat(claude)).toBe("mcp-servers");
     expect(detectFormat(vscode)).toBe("vscode");
@@ -45,7 +45,7 @@ describe("format detection (A1)", () => {
   });
 });
 
-describe("normalization (A1)", () => {
+describe("normalization", () => {
   it("claude-desktop shape: name from key, stdio from command, pointer base", () => {
     const { config, format } = normalizeFile(claude);
     expect(format).toBe("mcp-servers");
@@ -111,7 +111,7 @@ describe("normalization (A1)", () => {
   });
 });
 
-describe("unknown transport type (I4)", () => {
+describe("unknown transport type", () => {
   it("unknown transport type warns", () => {
     const { warnings } = normalizeFile({
       mcpServers: { x: { type: "sse-v9", url: "https://e.com/mcp" } },
@@ -194,7 +194,7 @@ describe("unknown transport type (I4)", () => {
   });
 });
 
-describe("loadConfigAny (A1)", () => {
+describe("loadConfigAny", () => {
   it("unknown shape → shape error listing supported formats", () => {
     const path = join(mkdtempSync(join(tmpdir(), "fmt-")), "x.json");
     writeFileSync(path, '{"foo": 1}');

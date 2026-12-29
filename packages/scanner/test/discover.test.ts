@@ -30,7 +30,7 @@ function seed(files: Record<string, unknown>): string {
   return HOME;
 }
 
-describe("--discover merges well-known configs deterministically (A4)", () => {
+describe("--discover merges well-known configs deterministically", () => {
   it("merges multiple sources with per-file servers, sorted by path", () => {
     const base = seed({
       ".claude.json": {
@@ -65,7 +65,7 @@ describe("--discover merges well-known configs deterministically (A4)", () => {
     const d = discoverConfigs(2 * 1024 * 1024, { home: base, root: base });
     expect(d.warnings).toHaveLength(1);
     expect(d.warnings[0]).toContain(".claude.json");
-    expect(d.warnings[0]).not.toContain("not json"); // content never echoed (I4)
+    expect(d.warnings[0]).not.toContain("not json"); // content never echoed
   });
 
   it("INV-02: same server name with differing definitions fails (shadowing)", () => {
@@ -107,7 +107,7 @@ describe("--discover merges well-known configs deterministically (A4)", () => {
   });
 });
 
-describe("--discover CLI (A4)", () => {
+describe("--discover CLI", () => {
   it("runs and emits sources in the JSON output", () => {
     const base = seed({
       ".cursor/mcp.json": { mcpServers: { fs: { command: "npx", args: ["-y", "pkg@1.0.0"] } } },
@@ -132,7 +132,7 @@ describe("--discover CLI (A4)", () => {
   });
 });
 
-describe("discover warnings survive every mode (I3)", () => {
+describe("discover warnings survive every mode", () => {
   function runDiscoverJson(base: string): {
     code: number;
     parsed: { warnings: string[]; sources: unknown[]; checks: never };
@@ -216,7 +216,7 @@ describe("discover warnings survive every mode (I3)", () => {
   });
 });
 
-describe("zero-server files of every format (I3)", () => {
+describe("zero-server files of every format", () => {
   const SHAPES: { name: string; rel: string; body: unknown }[] = [
     { name: "claude-code numStartups", rel: ".claude.json", body: { numStartups: 3 } },
     {

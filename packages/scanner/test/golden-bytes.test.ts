@@ -36,7 +36,7 @@ const stemOf = (rel: string): string =>
     .pop()
     ?.replace(/\.json$/, "") ?? rel;
 
-describe("golden bytes: single-path output is byte-identical (I5)", () => {
+describe("golden bytes: single-path output is byte-identical", () => {
   const savedCwd = process.cwd();
   beforeAll(() => {
     process.chdir(pkgDir);

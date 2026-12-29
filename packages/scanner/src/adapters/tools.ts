@@ -1,7 +1,7 @@
 import type { McpTool } from "../schema.js";
 
 /**
- * A3a: a `tools/list` snapshot file. Two shapes (plan §4-A3a):
+ * A `tools/list` snapshot file, in one of two shapes:
  * - single: `{tools: [...]}` (optionally with serverInfo/protocol/nextCursor
  *   around it — the mule capture shape);
  * - multi: `{"<serverName>": {"tools": [...]}}`.

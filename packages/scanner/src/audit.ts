@@ -30,11 +30,11 @@ export interface AuditResult {
   /**
    * Present in multi-path mode when a named file failed to load: one redacted
    * reason per failed path. A non-empty list means exit 2, recomputable from
-   * the saved artifact (I15). Omitted when empty, so single-path bytes stay.
+   * the saved artifact. Omitted when empty, so single-path bytes stay.
    */
   inputErrors?: string[];
   /**
-   * Present exactly when a suppression file was given (I10/I15): the number
+   * Present exactly when a suppression file was given: the number
    * of suppressed findings (0 when nothing matched). The schemaVersion is
    * "2.1" in the same case, "2.0" otherwise.
    */
@@ -87,7 +87,7 @@ export function dedupeTools(config: McpConfig): { config: McpConfig; warnings: s
 /**
  * A server entry the runner cannot classify at all (none of the transport-
  * identifying keys present) is malformed input, not an assessable server:
- * checks over it would vacuously pass or invent verdicts (A0/E2/E3).
+ * checks over it would vacuously pass or invent verdicts.
  */
 function isClassifiableServer(server: unknown): boolean {
   if (server === null || typeof server !== "object") return false;
@@ -108,8 +108,8 @@ function isRemoteServer(server: McpServer): boolean {
 }
 
 function hasToolsSomewhere(config: McpConfig): boolean {
-  // Only object-shaped entries count as "tool schemas supplied" (A0 red-team
-  // fix): a tools array of junk must not turn coverage-unassessable into pass.
+  // Only object-shaped entries count as "tool schemas supplied": a tools
+  // array of junk must not turn coverage-unassessable into pass.
   return config.servers.some(
     (s) =>
       s !== null &&
@@ -212,7 +212,7 @@ export interface AuditOpts {
   /**
    * Multi-source key prefix (merge only): input-unassessable findings carry
    * `<prefix>::…` pointers, and the malformed reason names the file, so one
-   * bad file cannot erase the others unattributed (I5). Single-path calls
+   * bad file cannot erase the others unattributed. Single-path calls
    * never pass it, so bytes are unchanged.
    */
   pointerPrefix?: string;
@@ -286,11 +286,11 @@ export function auditConfig(
             [`${FRAMEWORK}: ${resolved.category}`, ...resolved.cveRefs, ...(r.refs ?? [])],
             resolved.unmapped,
             // Check-returned unassessable rows are coverage-scoped unless the
-            // check declares otherwise (A2 sets per-row scope explicitly).
+            // check sets the scope per row.
             r.status === "unassessable" ? (r.scope ?? "coverage") : undefined,
           );
         });
-        // Canonical order: sort by (checkId, pointer), locale-pinned (I14).
+        // Canonical order: sort by (checkId, pointer), locale-pinned.
         findings.sort((a, b) => cmp(a.pointer, b.pointer));
         return {
           checkId: check.id,
@@ -366,7 +366,7 @@ export function notApplicableAll(
   };
 }
 
-/** Gate-failure result: every check unassessable (scope "input"), zero pass (I1). */
+/** Gate-failure result: every check unassessable (scope "input"), zero pass. */
 export function gateFailureResult(reason: string, toolVersion: string): AuditResult {
   return unassessableAll(toolVersion, reason, "config").result;
 }

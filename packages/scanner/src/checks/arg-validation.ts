@@ -130,7 +130,7 @@ function collectDescriptions(
  * A3a ARG-03 (new): tool schemas that accept arbitrary input — inputSchema
  * missing, additionalProperties not false, or path/command/url-like string
  * params with no pattern/maxLength/enum. LOW severity and AGGREGATED to one
- * finding per server (plan §9.2 noise rule): most real servers confine
+ * finding per server: most real servers confine
  * server-side, so per-tool rows would be noise.
  */
 const PATH_PARAM_RE = /path|file|dir|cmd|command|url|uri/i;

@@ -15,7 +15,7 @@ export interface OptionSpec {
 }
 
 /**
- * Single source of truth for the CLI surface (I6): the parser validates
+ * Single source of truth for the CLI surface: the parser validates
  * against it, renderHelp prints it, and the docs-sync tests pin both READMEs
  * and the site docs page to it. (Phase 5 adds --suppress, --as-of, --out.)
  */

@@ -76,14 +76,12 @@ const tiers = JSON.parse(readFileSync(resolve(siteRoot, "src/tiers.json"), "utf8
 const promises = JSON.parse(readFileSync(resolve(siteRoot, "promises.json"), "utf8"));
 for (const tier of tiers) {
   if (!tier.cta || typeof tier.cta.href !== "string" || tier.cta.href.length === 0) {
-    console.error(`site build: tier "${tier.name}" has no cta object (I11)`);
+    console.error(`site build: tier "${tier.name}" has no cta object`);
     process.exit(1);
   }
   for (const d of tier.deliverables) {
     if (!(d in promises)) {
-      console.error(
-        `site build: deliverable "${d}" (${tier.name}) has no promises.json mechanism (I11)`,
-      );
+      console.error(`site build: deliverable "${d}" (${tier.name}) has no promises.json mechanism`);
       process.exit(1);
     }
   }
@@ -118,7 +116,7 @@ for (const asset of ["tokens.css", "styles.css", "app.js"]) {
   copyFileSync(resolve(siteRoot, asset), resolve(dist, asset));
 }
 
-// Step 4 (C3): rule pages, docs, changelog, report sample.
+// Step 4: rule pages, docs, changelog, report sample.
 const page = (title, body) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)} · mcp-audit</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="tokens.css"></head>
@@ -195,7 +193,7 @@ writeFileSync(
   resolve(dist, "changelog.html"),
   page("Changelog", `<h1>Changelog</h1><pre class="changelog">${esc(changelog)}</pre>`),
 );
-// Step 5 (C4): browser bundle of the pure audit surface (esbuild, ESM).
+// Step 5: browser bundle of the pure audit surface (esbuild, ESM).
 const esbuild = await import("esbuild");
 await esbuild.build({
   entryPoints: [resolve(scannerRoot, "src/entry-browser.ts")],

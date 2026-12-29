@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * M-2 T2: capture the real MCP server's tools/list over stdio, plus the
- * plan's §9.5 behavioural oracle (read tools leave the sandbox unchanged;
+ * Capture the real MCP server's tools/list over stdio, plus a behavioural
+ * check (read tools leave the sandbox unchanged;
  * annotated destructive tools really write; paths outside the allowed
  * directory are refused). Read-only for the HOST: everything happens inside
  * the sandbox passed via --sandbox, which MUST be under os.tmpdir().
@@ -11,7 +11,7 @@
  *        --package @modelcontextprotocol/server-filesystem \
  *        --sandbox <dir> --out capture.json [--behavior]
  *
- * Env given to the server is scrubbed to a minimal PATH (plan §9.5).
+ * Env given to the server is scrubbed to a minimal PATH.
  */
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
@@ -31,7 +31,7 @@ const out = arg("out") ?? "capture.json";
 const wantBehavior = process.argv.includes("--behavior");
 const TIMEOUT_MS = 15_000;
 
-// §9.5 guard: the sandbox must be a throw-away temp dir — under os.tmpdir(),
+// Guard: the sandbox must be a throw-away temp dir — under os.tmpdir(),
 // or under $RUNNER_TEMP on CI runners (that is what /tmp is there). Refuse
 // anything else, including the repo checkout and real home directories.
 function assertSandboxSafe(dir) {
@@ -41,7 +41,7 @@ function assertSandboxSafe(dir) {
   const ok = allowedRoots.some((root) => dir === root || dir.startsWith(root + path.sep));
   if (!ok) {
     throw new Error(
-      `refusing: sandbox "${dir}" is not under a permitted temp root (os.tmpdir() = ${allowedRoots[0]}${allowedRoots[1] ? ` or $RUNNER_TEMP = ${allowedRoots[1]}` : ""}) — plan §9.5`,
+      `refusing: sandbox "${dir}" is not under a permitted temp root (os.tmpdir() = ${allowedRoots[0]}${allowedRoots[1] ? ` or $RUNNER_TEMP = ${allowedRoots[1]}` : ""})`,
     );
   }
   if (!existsSync(dir) || !statSync(dir).isDirectory()) {
@@ -65,7 +65,7 @@ writeFileSync(seedFile, seedText);
 
 const child = spawn(process.execPath, [serverEntry, sandbox], {
   cwd: sandbox,
-  env: { PATH: process.env.PATH ?? "/usr/bin:/bin" }, // §9.5: scrubbed env
+  env: { PATH: process.env.PATH ?? "/usr/bin:/bin" }, // scrubbed env
   stdio: ["pipe", "pipe", "pipe"],
 });
 

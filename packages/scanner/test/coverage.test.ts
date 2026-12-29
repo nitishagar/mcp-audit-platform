@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { CHECK_IDS } from "../src/checks/index.js";
 import { SEVERITY_MAP } from "../src/severity-map.js";
 
-/** Consensus categories from the converged published checklists (I8). */
+/** Consensus categories from the converged published checklists. */
 const CONSENSUS = [
   "MCP01 Token Mismanagement & Secret Exposure",
   "MCP02 Privilege Escalation via Scope Creep",
@@ -16,7 +16,7 @@ const CONSENSUS = [
   "MCP08 Lack of Audit and Telemetry",
 ];
 
-describe("category coverage (I8)", () => {
+describe("category coverage", () => {
   it("every consensus category has at least one check", () => {
     const covered = new Set(Object.values(SEVERITY_MAP).map((e) => e.category));
     for (const cat of CONSENSUS) {
@@ -29,7 +29,7 @@ describe("category coverage (I8)", () => {
   });
 });
 
-describe("offline core (I2)", () => {
+describe("offline core", () => {
   it("scanner src imports no network modules", () => {
     const hits: string[] = [];
     const walk = (dir: string) => {
