@@ -131,13 +131,47 @@ jobs:
       contents: read
       security-events: write   # only needed for upload-sarif
     steps:
-      - uses: actions/checkout@v4
-      - uses: nitishagar/mcp-audit-platform@v1
+      - uses: actions/checkout@v7
+      - uses: nitishagar/mcp-audit-platform@v0
         with:
-          config: mcp.json
+          config: |
+            mcp.json
+            .cursor/*.json
           fail-on: high
           upload-sarif: "true"
 ```
+
+`@v0` follows the latest 0.x release; pin a full tag such as `@v0.1.0` for
+fully repeatable runs.
+
+| Input | Default | What it does |
+|---|---|---|
+| `config` | | Config files to scan, one path or glob per line (`**` works). Every line must match at least one file. Escape a literal `[` as `\[`. |
+| `discover` | `false` | Scan the well-known client configs on the runner instead of `config`. Setting both is an error. |
+| `tools` | | A tools/list snapshot for the tool-schema checks. |
+| `suppress` | | A suppression file (see below). Matched findings stay in the report but no longer fail the step. |
+| `fail-on` | `critical` | Fail the step for findings at or above `critical`, `high`, `medium` or `low` (any case). |
+| `strict` | `false` | Exit 2 when a check cannot be determined from the input. |
+| `version` | | Scanner version on npm. Empty runs the version that the action release ships with. |
+| `upload-sarif` | `false` | Upload the SARIF to code scanning, also when the step fails. |
+
+`true`/`false` inputs accept any case; any other value fails the step.
+
+| Output | Value |
+|---|---|
+| `exit-code` | `0` clean, `1` findings at or above `fail-on`, `2` not assessable or no result |
+| `sarif-file` | Path of the SARIF file; empty when the scanner produced no result |
+
+The step fails whenever `exit-code` is not `0`. For a report-only run, set
+`continue-on-error: true` on the step and read `exit-code`. The scanner's
+Markdown summary is added to the job summary. "No result" means the scanner
+never produced output (for example, its version is not on npm, or an input
+value is invalid), and it never counts as clean.
+
+The action sets up Node 22 and leaves it on `PATH` for later steps. One run
+takes up to about 2,000 config paths. To upload under your own code-scanning
+category, set `upload-sarif: "false"` and pass `sarif-file` to
+`github/codeql-action/upload-sarif` yourself.
 
 SARIF uploads to GitHub code scanning are free for public repos; private
 repos need GitHub Advanced Security. Before the first publish, run the

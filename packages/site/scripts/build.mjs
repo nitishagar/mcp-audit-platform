@@ -63,6 +63,11 @@ const { RULES, CHECK_IDS: checkIds } = await import(scannerUrl("rules.js")).then
   RULES: rules.RULES,
   CHECK_IDS: (await import(scannerUrl("checks/index.js"))).CHECK_IDS,
 }));
+// The CI recipe points at the major tag of the scanner's own version.
+const scannerVersion = JSON.parse(
+  readFileSync(resolve(scannerRoot, "package.json"), "utf8"),
+).version;
+const scannerMajor = scannerVersion.split(".")[0];
 
 // Step 2: tiers + sample into template.
 const tiers = JSON.parse(readFileSync(resolve(siteRoot, "src/tiers.json"), "utf8"));
@@ -163,13 +168,14 @@ writeFileSync(
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: nitishagar/mcp-audit-platform@v1
+      - uses: actions/checkout@v7
+      - uses: nitishagar/mcp-audit-platform@v${scannerMajor}
         with:
           config: mcp.json
           fail-on: high
           upload-sarif: "true"</pre>
-<p class="muted">Before the first npm publish, run the scanner from source (clone + <code>pnpm build</code>, then <code>node packages/scanner/dist/cli.js …</code>). Full recipes: the scanner README and <code>action.yml</code> on GitHub.</p>
+<p>The step fails on findings at or above <code>fail-on</code>, and the SARIF is uploaded either way. <code>config</code> takes one path or glob per line.</p>
+<p class="muted">Before the first npm publish, run the scanner from source (clone + <code>pnpm build</code>, then <code>node packages/scanner/dist/cli.js …</code>). Every input and output: the scanner README and <code>action.yml</code> on GitHub.</p>
 <p class="muted">Full CLI reference: <code>mcp-audit --help</code> and the scanner README on GitHub.</p>`,
   ),
 );

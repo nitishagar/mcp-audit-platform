@@ -68,7 +68,10 @@ describe("C3/C6 site content", () => {
   it("docs.html carries the CI usage recipe (review item 4)", () => {
     const docs = readFileSync(resolve(distDir, "docs.html"), "utf8");
     expect(docs).toContain("Use in CI (GitHub Action)");
-    expect(docs).toContain("nitishagar/mcp-audit-platform@v1");
+    const { version } = JSON.parse(
+      readFileSync(resolve(here, "../../scanner/package.json"), "utf8"),
+    );
+    expect(docs).toContain(`nitishagar/mcp-audit-platform@v${version.split(".")[0]}`);
     expect(docs).toContain("upload-sarif");
     expect(docs).toContain("security-events: write");
   });

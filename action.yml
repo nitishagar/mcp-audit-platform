@@ -1,77 +1,66 @@
-name: "mcp-audit"
+name: "MCP Audit Scanner"
 description: >-
-  Run the mcp-audit scanner on your MCP client configs and optionally upload
-  the SARIF to GitHub code scanning. Static analysis only — not a pentest.
+  Static audit of MCP client configs: a severity gate, SARIF for code
+  scanning and a job summary. Never probes live systems.
 branding:
   icon: shield
   color: blue
 
 inputs:
   config:
-    description: "Path (or glob) of the MCP config file(s) to scan. Required unless discover is true."
+    description: "MCP config file(s) to scan, one path or glob per line. Required unless discover is true."
     required: false
   discover:
-    description: "Scan every well-known client config found on the runner instead of a specific file."
+    description: "Scan the well-known client configs on the runner instead of config (true or false)."
     default: "false"
   tools:
-    description: "Optional tools/list snapshot file for tool-schema checks."
+    description: "Optional tools/list snapshot file for the tool-schema checks."
+    required: false
+  suppress:
+    description: "Optional suppression file. Matched findings stay in the report but no longer fail the step."
     required: false
   fail-on:
-    description: "Exit non-zero for findings at/above this severity (critical|high|medium|low)."
+    description: "Fail the step for findings at or above this severity: critical, high, medium or low."
     default: "critical"
   strict:
-    description: "Treat coverage-unassessable checks as failures (exit 2)."
+    description: "Exit 2 when a check cannot be determined from the input (true or false)."
     default: "false"
   version:
-    description: "Published npm package version to run (e.g. 1.0.0). Before the first publish, use source: checkout with this repository as the action source."
-    default: "latest"
+    description: "Scanner version on npm. Leave empty to run the version this action release ships with."
+    default: ""
   upload-sarif:
-    description: "Upload audit.sarif to GitHub code scanning (needs security-events: write on the CALLER job)."
+    description: "Upload the SARIF to GitHub code scanning (true or false; needs security-events: write)."
     default: "false"
 
 outputs:
   sarif-file:
-    description: "Path of the written audit.sarif."
+    description: "Path of the SARIF file; empty when the scanner produced no result."
     value: ${{ steps.scan.outputs.sarif-file }}
   exit-code:
-    description: "Scanner exit code (0 clean, 1 findings >= fail-on, 2 input-unassessable)."
+    description: "0 clean, 1 findings at or above fail-on, 2 not assessable or no result."
     value: ${{ steps.scan.outputs.exit-code }}
 
 runs:
   using: "composite"
   steps:
+    # The scanner needs Node 22+. Pinned here, not read from the caller's repo.
     - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
-        node-version-file: .nvmrc
+        node-version: "22"
     - id: scan
       shell: bash
       env:
         CONFIG: ${{ inputs.config }}
+        DISCOVER: ${{ inputs.discover }}
         TOOLS: ${{ inputs.tools }}
+        SUPPRESS: ${{ inputs.suppress }}
         FAIL_ON: ${{ inputs.fail-on }}
         STRICT: ${{ inputs.strict }}
         VERSION: ${{ inputs.version }}
-        DISCOVER: ${{ inputs.discover }}
-      run: |
-        set -euo pipefail
-        ARGS=(scan)
-        if [ "$DISCOVER" = "true" ]; then
-          ARGS+=(--discover)
-        else
-          if [ -z "$CONFIG" ]; then
-            echo "::error::input 'config' is required (or set discover: true)"
-            exit 2
-          fi
-          ARGS+=("$CONFIG")
-        fi
-        if [ -n "$TOOLS" ]; then ARGS+=(--tools "$TOOLS"); fi
-        ARGS+=(--format sarif --fail-on "$FAIL_ON")
-        if [ "$STRICT" = "true" ]; then ARGS+=(--strict); fi
-        npx --yes "mcp-audit-scanner@${VERSION}" "${ARGS[@]}" > audit.sarif || CODE=$? || CODE=$?
-        CODE=${CODE:-0}
-        echo "sarif-file=audit.sarif" >> "$GITHUB_OUTPUT"
-        echo "exit-code=$CODE" >> "$GITHUB_OUTPUT"
-        if [ "$CODE" -eq 2 ]; then
-          echo "::error::mcp-audit could not assess the input (exit 2)"
-        fi
-        exit 0
+        UPLOAD_SARIF: ${{ inputs.upload-sarif }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/action-scan.sh"
+    # Runs after a failed gate too, so findings still reach code scanning.
+    - if: ${{ !cancelled() && steps.scan.outputs.upload == 'true' }}
+      uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+      with:
+        sarif_file: ${{ steps.scan.outputs.sarif-file }}
