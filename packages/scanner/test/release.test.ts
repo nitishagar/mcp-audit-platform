@@ -80,7 +80,7 @@ function writeReleaseStubs(dir: string): void {
     dir,
     "npm",
     `if [ "$1" = view ]; then [ "$STUB_PUBLISHED" = 1 ] && echo "$STUB_VERSION"; [ "$STUB_PUBLISHED" = 1 ]; exit; fi
-echo "npm $* (in $(basename "$PWD"))" >> "$STUB_LOG"`,
+echo "npm $*" >> "$STUB_LOG"`,
   );
   writeStub(
     dir,
@@ -117,6 +117,7 @@ interface Scenario {
   npxFailures?: number;
   tags?: string[];
   onMain?: boolean;
+  packedVersion?: string;
 }
 
 /** Runs release.sh in a scratch layout; returns the exit code and the stub call log. */
@@ -137,12 +138,23 @@ function release(s: Scenario) {
     s.changelog ?? `## [${s.version}] - 2027-01-01\n- notes for ${s.version}\n`,
   );
 
+  // The tarball the build job would hand over: only its package.json matters here.
+  const packDir = join(root, "pack");
+  mkdirSync(join(packDir, "package"), { recursive: true });
+  writeFileSync(
+    join(packDir, "package", "package.json"),
+    JSON.stringify({ version: s.packedVersion ?? s.version }),
+  );
+  const tarball = join(root, "scanner.tgz");
+  const tar = spawnSync("tar", ["-czf", tarball, "-C", packDir, "package"], { encoding: "utf8" });
+  if (tar.status !== 0) throw new Error(`tar failed: ${tar.stderr}`);
+
   const log = join(root, "calls.log");
   const counter = join(root, "npx-count");
   writeFileSync(log, "");
   writeFileSync(counter, "0");
 
-  const r = spawnSync("bash", [join(root, "scripts", "release.sh"), s.tag], {
+  const r = spawnSync("bash", [join(root, "scripts", "release.sh"), s.tag, tarball], {
     encoding: "utf8",
     timeout: 60_000,
     env: {
@@ -161,6 +173,7 @@ function release(s: Scenario) {
     },
   });
   return {
+    tarball,
     status: r.status,
     output: `${r.stdout}${r.stderr}`,
     calls: readFileSync(log, "utf8").trim().split("\n").filter(Boolean),
@@ -173,7 +186,7 @@ describe("release.sh", () => {
     const r = release({ tag: "v0.1.0", version: "0.1.0" });
     expect(r.status, r.output).toBe(0);
     expect(r.calls).toEqual([
-      "npm publish --access public (in scanner)",
+      `npm publish ${r.tarball} --access public --registry https://registry.npmjs.org/`,
       expect.stringMatching(
         /^gh release create v0\.1\.0 packages\/scanner\/audit\.schema\.json --title v0\.1\.0 --notes-file \S+$/,
       ),
@@ -219,6 +232,13 @@ describe("release.sh", () => {
     expect(r.calls).toEqual([]);
   });
 
+  it("refuses a tarball whose version is not the tag's, before publishing", () => {
+    const r = release({ tag: "v0.1.0", version: "0.1.0", packedVersion: "0.0.9" });
+    expect(r.status).toBe(1);
+    expect(r.output).toContain("the tarball holds version 0.0.9, not 0.1.0");
+    expect(r.calls).toEqual([]);
+  });
+
   it("refuses a tag whose commit is not on main, before publishing", () => {
     const r = release({ tag: "v0.1.0", version: "0.1.0", onMain: false });
     expect(r.status).toBe(1);
@@ -235,7 +255,9 @@ describe("release.sh", () => {
   it("publishes a pre-release under next, marks it, and leaves the major tag", () => {
     const r = release({ tag: "v0.2.0-rc.1", version: "0.2.0-rc.1" });
     expect(r.status, r.output).toBe(0);
-    expect(r.calls[0]).toBe("npm publish --access public --tag next (in scanner)");
+    expect(r.calls[0]).toBe(
+      `npm publish ${r.tarball} --access public --registry https://registry.npmjs.org/ --tag next`,
+    );
     expect(r.calls[1]).toMatch(/ --prerelease$/);
     expect(r.calls.filter((c) => c.startsWith("git "))).toEqual([]);
   });
@@ -314,7 +336,38 @@ describe("release.yml", () => {
       .slice(1)
       .map(Number);
     expect(major * 1e6 + minor * 1e3 + patch).toBeGreaterThanOrEqual(11_005_001);
-    expect(workflow).toContain('bash scripts/release.sh "$GITHUB_REF_NAME"');
+    expect(workflow).toContain(
+      'bash scripts/release.sh "$GITHUB_REF_NAME" "$RUNNER_TEMP"/package/mcp-audit-scanner-*.tgz',
+    );
+  });
+
+  it("runs dependency code only in the job without publish credentials", () => {
+    const jobs = workflow.split(/^ {2}(?=[a-z0-9-]+:$)/m).slice(1);
+    const build = jobs.find((j) => j.startsWith("build:")) ?? "";
+    const publish = jobs.find((j) => j.includes("id-token: write")) ?? "";
+    expect(build).toContain("pnpm install --frozen-lockfile");
+    expect(build).toContain("persist-credentials: false");
+    expect(build).not.toContain("id-token");
+    expect(publish.startsWith("release:")).toBe(true);
+    expect(publish).not.toMatch(/pnpm (install|verify)|npm ci\b/);
+    expect(publish).toContain("download-artifact@");
+  });
+
+  it("publishes to the public npm registry, whatever a local .npmrc says", () => {
+    const manifest = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf8")) as {
+      publishConfig?: { registry?: string; access?: string };
+    };
+    expect(manifest.publishConfig).toEqual({
+      access: "public",
+      registry: "https://registry.npmjs.org/",
+    });
+    const releaseScript = readFileSync(join(scripts, "release.sh"), "utf8");
+    expect(releaseScript).toContain("registry=https://registry.npmjs.org/");
+    for (const call of ["npm view", "npm publish", "npx --yes"]) {
+      const lines = releaseScript.split("\n").filter((l) => l.includes(call));
+      expect(lines.length, call).toBeGreaterThan(0);
+      for (const line of lines) expect(line, call).toContain("$registry");
+    }
   });
 
   it("checks the published package and keeps its audit files", () => {

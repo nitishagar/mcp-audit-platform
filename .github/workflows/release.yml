@@ -14,7 +14,36 @@ permissions:
   contents: read
 
 jobs:
+  # Installs the dev dependencies and runs their code, so it holds no
+  # secrets: a read-only token and no OIDC. Its only output is the tarball.
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1  # v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm verify
+      - name: Pack the scanner
+        working-directory: packages/scanner
+        run: |
+          mkdir -p "$RUNNER_TEMP/package"
+          npm pack --pack-destination "$RUNNER_TEMP/package" --ignore-scripts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: package
+          path: ${{ runner.temp }}/package/*.tgz
+          if-no-files-found: error
+
+  # Publishes the tarball built above. It installs no project dependencies,
+  # so no third-party code runs next to the npm OIDC token.
   release:
+    needs: build
     runs-on: ubuntu-latest
     # npm's trusted publisher is bound to this workflow file and environment.
     environment: npm
@@ -26,18 +55,18 @@ jobs:
         with:
           # Full history, so release.sh can check the tag's commit is on main.
           fetch-depth: 0
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1  # v4
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with:
           node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm verify
       # Node 22 bundles npm 10; trusted publishing needs npm 11.5.1 or later.
       - name: Install npm 11
         run: npm install -g npm@11.21.3
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: package
+          path: ${{ runner.temp }}/package
       - name: Publish, smoke-test and create the GitHub Release
-        run: bash scripts/release.sh "$GITHUB_REF_NAME"
+        run: bash scripts/release.sh "$GITHUB_REF_NAME" "$RUNNER_TEMP"/package/mcp-audit-scanner-*.tgz
         env:
           GH_TOKEN: ${{ github.token }}
 
@@ -46,11 +75,13 @@ jobs:
     needs: release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
       - name: Check the published package end to end
-        run: bash scripts/release-e2e.sh npx --yes "mcp-audit-scanner@${GITHUB_REF_NAME#v}"
+        run: bash scripts/release-e2e.sh npx --yes --registry https://registry.npmjs.org/ "mcp-audit-scanner@${GITHUB_REF_NAME#v}"
         env:
           RELEASE_E2E_OUT: e2e-out
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
